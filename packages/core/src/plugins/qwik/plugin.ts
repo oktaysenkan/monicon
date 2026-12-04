@@ -4,6 +4,8 @@ import { MoniconPlugin } from "../types";
 import template from "./template";
 import { generic, GenericPluginOptions } from "../generic";
 import { ComponentNameOptions, getComponentName } from "../../utils/name";
+import { escapeJsxText } from "../../utils/markup";
+import { injectProps } from "../../utils/props";
 
 export type QwikPluginOptionsInternal = ComponentNameOptions
 
@@ -29,16 +31,13 @@ export const qwik: MoniconPlugin<QwikPluginOptions> =
 
       const fileContent = eta.renderString(template, {
         name: componentName,
-        code: icon.svg,
+        code: escapeJsxText(icon.svg),
         format: "tsx",
         height: icon.height,
         width: icon.width,
       });
 
-      const fileContentWithProps = fileContent.replace(
-        /(<svg\b[^>]*)(?=>)/,
-        "$1 {...props}"
-      );
+      const fileContentWithProps = injectProps(fileContent, "{...props}");
 
       const formattedCode = await prettier.format(fileContentWithProps, {
         parser: "typescript",

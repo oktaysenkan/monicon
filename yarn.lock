@@ -10361,6 +10361,11 @@ better-react-mathjax@^2.0.3:
   dependencies:
     mathjax-full "^3.2.2"
 
+better-result@^3.0.1:
+  version "3.0.1"
+  resolved "https://registry.yarnpkg.com/better-result/-/better-result-3.0.1.tgz#69ee8a5a9cafaf910a863886bea7c457ab480cf7"
+  integrity sha512-rnCeqEXkKPHmz5MO5ZroPRDyHe4YvlNPyy7qj8cVcWs/GnvSvC3086G74/220W+wWcIWlXgzvcjskFV0A4blUQ==
+
 big-integer@1.6.x:
   version "1.6.52"
   resolved "https://registry.npmjs.org/big-integer/-/big-integer-1.6.52.tgz"
@@ -15108,6 +15113,11 @@ fs-extra@^9.0.0, fs-extra@^9.1.0:
     jsonfile "^6.0.1"
     universalify "^2.0.0"
 
+fs-fixture@^2.16.2:
+  version "2.16.2"
+  resolved "https://registry.yarnpkg.com/fs-fixture/-/fs-fixture-2.16.2.tgz#c491b910584a03c7b87e15fee24084fb9257bda5"
+  integrity sha512-X0IYcTb6cZt42nlVZEk0cvFdITmlqhkxxfjqMZyUkApvRrDa7HORInQ9EEU29SM2nlJ33eB47H7pos/hbzgz+w==
+
 fs-minipass@^2.0.0:
   version "2.1.0"
   resolved "https://registry.npmjs.org/fs-minipass/-/fs-minipass-2.1.0.tgz"
@@ -15261,11 +15271,6 @@ functions-have-names@^1.2.3:
   version "1.2.3"
   resolved "https://registry.npmjs.org/functions-have-names/-/functions-have-names-1.2.3.tgz"
   integrity sha512-xckBUXyTIqT97tq2x2AMb+g163b5JFysYk0x4qxNFwbfQkmNZoiRHb6sPzI9/QV33WeuvVYBUIiD4NzNIyqaRQ==
-
-fuuu@^0.0.8:
-  version "0.0.8"
-  resolved "https://registry.npmjs.org/fuuu/-/fuuu-0.0.8.tgz"
-  integrity sha512-zQFHWeevoaQRBtrXoHJ/qz/HvhkSz5+ZPu1+sIqXQxfh/MlB0Mi1G+1wAfaZS6z4mRtp9BgPqyYOWwBTka96SA==
 
 gauge@^3.0.0:
   version "3.0.2"

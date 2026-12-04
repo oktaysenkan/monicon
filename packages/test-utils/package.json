@@ -1,0 +1,20 @@
+{
+  "name": "@monicon/test-utils",
+  "version": "2.0.8",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fake-iconify": "./src/fake-iconify.cjs",
+    "./vitest-config": "./vitest-config.mjs"
+  },
+  "dependencies": {
+    "@iconify/json": "^2.2.251",
+    "@iconify/utils": "^2.1.33",
+    "fs-fixture": "^2.16.2"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.8"
+  }
+}

@@ -4,6 +4,7 @@ import { MoniconPlugin } from "../types";
 import templates from "./templates";
 import { generic, GenericPluginOptions } from "../generic";
 import { ComponentNameOptions, getComponentName } from "../../utils/name";
+import { escapeTemplateLiteral } from "../../utils/markup";
 
 export type ReactNativePluginOptionsInternal = ComponentNameOptions & {
   format?: "jsx" | "tsx";
@@ -35,7 +36,7 @@ export const reactNative: MoniconPlugin<ReactNativePluginOptions> =
 
       const fileContent = eta.renderString(templateContent, {
         name: componentName,
-        code: icon.svg,
+        code: escapeTemplateLiteral(icon.svg),
         format: fileFormat,
         height: icon.height,
         width: icon.width,

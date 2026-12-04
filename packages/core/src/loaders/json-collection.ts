@@ -1,4 +1,4 @@
-import * as f from "fuuu";
+import { Result } from "better-result";
 import { Loader, LoaderResult } from "./types";
 import { isValidSvg } from "./utils";
 
@@ -15,28 +15,37 @@ export const loadJSONCollection: Loader<JSONCollectionLoaderOptions> =
 
     const options = typeof input === "string" ? undefined : input.options;
 
-    const response = await f.safe(() => fetch(url, options));
+    const response = await Result.tryPromise(() => fetch(url, options));
 
-    if (response.error) {
+    if (response.isErr()) {
       console.warn(`[Monicon] Request to "${url}" failed.`);
       return {};
     }
 
-    const content = await f.safe<LoaderResult>(() => response.data.json());
+    if (!response.value.ok) {
+      console.warn(
+        `[Monicon] Request to "${url}" failed with status ${response.value.status}.`
+      );
+      return {};
+    }
 
-    if (content.error) {
+    const content = await Result.tryPromise<LoaderResult>(() =>
+      response.value.json()
+    );
+
+    if (content.isErr()) {
       console.warn(`[Monicon] Unable to parse response from "${url}".`);
       return {};
     }
 
-    Object.entries(content.data).forEach(([key, value]) => {
+    Object.entries(content.value).forEach(([key, value]) => {
       if (!isValidSvg(value)) {
         console.warn(
           `[Monicon] The response from "${url}" is not a valid SVG.`
         );
-        delete content.data[key];
+        delete content.value[key];
       }
     });
 
-    return content.data satisfies LoaderResult;
+    return content.value satisfies LoaderResult;
   };

@@ -19,7 +19,7 @@ const props = defineProps();
   <%= it.code %>
 </template>
 
-<script lang="ts">
+<script>
 export default { name: "<%= it.name %>" };
 </script>
 `;

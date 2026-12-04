@@ -26,13 +26,21 @@ export type GenericPluginOptions<T extends object = object> = NormalizeOptions<
 >;
 
 /**
+ * Get the relative file path for the icon eg: `mdi:home` -> `mdi/home`
+ * @param icon - The icon to get the file path for
+ * @returns The file path for the icon
+ */
+export const getIconFilePath = (icon: Icon) =>
+  slugify(icon.name, { lower: true, remove: /:/g });
+
+/**
  * Get the file name for the icon
  * @param icon - The icon to get the file name for
  * @param options - The options for the plugin
  * @returns The file name for the icon
  */
 const getFileName = (icon: Icon, options: GenericPluginOptions) => {
-  const defaultFileName = slugify(icon.name, { lower: true, remove: /:/g });
+  const defaultFileName = getIconFilePath(icon);
 
   const fileName =
     typeof options?.fileName === "function"
@@ -110,9 +118,11 @@ const generateIconFiles = async (icons: Icon[], options: GenericPluginOptions) =
     );
   }
 
-  const files = results.filter((result) => result.status === "fulfilled") as PromiseFulfilledResult<MoniconPluginFile>[];
+  const files = results.filter((result) => result.status === "fulfilled") as PromiseFulfilledResult<MoniconPluginFile | undefined>[];
 
-  return files.map((result) => result.value ?? "");
+  return files
+    .map((result) => result.value)
+    .filter((file): file is MoniconPluginFile => !!file);
 };
 
 /**

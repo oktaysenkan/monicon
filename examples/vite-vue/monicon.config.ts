@@ -15,7 +15,6 @@ export default {
     "feather:alert-circle",
     "lucide:badge-check",
     "lucide:cloud-download",
-    "lucide:attachment-2",
   ],
   // collections: ["lucide"],
   loaders: {

@@ -34,17 +34,26 @@
   "scripts": {
     "build": "tsup",
     "dev": "tsup --watch",
-    "clean": "rm -rf dist"
+    "clean": "rm -rf dist",
+    "test": "vitest run"
   },
   "devDependencies": {
+    "@builder.io/qwik": "^1.9.1",
     "@iconify/json": "^2.2.251",
     "@iconify/types": "^2.0.0",
+    "@monicon/test-utils": "*",
     "@monicon/typescript-config": "*",
     "@types/jsdom": "^21.1.7",
     "@types/lodash": "^4.17.14",
     "@types/pascalcase": "^1.0.3",
+    "@types/react": "^19.2.8",
+    "better-result": "^3.0.1",
+    "memfs": "^4.6.0",
+    "svelte": "^5.0.0",
     "tsup": "^8.0.1",
-    "typescript": "^5.3.3"
+    "typescript": "^5.3.3",
+    "vitest": "^2.1.8",
+    "vue": "^3.5.10"
   },
   "dependencies": {
     "@iconify/utils": "^2.1.33",
@@ -53,7 +62,6 @@
     "cosmiconfig": "^9.0.0",
     "deepmerge": "^4.3.1",
     "eta": "^3.5.0",
-    "fuuu": "^0.0.8",
     "glob": "^11.0.2",
     "html-to-jsx-transform": "^1.2.0",
     "jsdom": "^26.0.0",

@@ -1,0 +1,44 @@
+import { vol } from "memfs";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { clean } from "../../src/plugins";
+
+vi.mock("fs");
+
+const runClean = (options: Parameters<typeof clean>[0]) =>
+  clean(options)({ icons: [] }).beforeWriteFiles?.({
+    files: [],
+    configUpdated: false,
+    configFilePath: "",
+  });
+
+/** Files left in the volume (`toJSON` lists empty directories as `null`) */
+const remainingFiles = () =>
+  Object.entries(vol.toJSON(process.cwd(), undefined, true))
+    .filter(([, content]) => content !== null)
+    .map(([file]) => file);
+
+describe("clean plugin", () => {
+  beforeEach(() => {
+    vol.reset();
+    vol.fromJSON(
+      {
+        "src/components/icons/mdi/home.tsx": "",
+        "src/components/icons/mdi/account.tsx": "",
+        "src/app.tsx": "",
+      },
+      process.cwd()
+    );
+  });
+
+  it("removes the directories and files matching its patterns", async () => {
+    await runClean({ patterns: ["src/components/icons"] });
+
+    expect(remainingFiles()).toEqual(["src/app.tsx"]);
+  });
+
+  it("does nothing when disabled", async () => {
+    await runClean({ patterns: ["src/components/icons"], enabled: false });
+
+    expect(remainingFiles()).toHaveLength(3);
+  });
+});

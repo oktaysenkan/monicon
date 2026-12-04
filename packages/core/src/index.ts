@@ -1,4 +1,4 @@
-import _ from "lodash";
+import { Result } from "better-result";
 import merge from "deepmerge";
 export * from "./types";
 
@@ -10,69 +10,92 @@ import { generateIcons } from "./utils/icon-processor";
 import { loadPlugins, runPlugins } from "./utils/plugin-loader";
 
 /**
+ * Run generations one at a time, so concurrent runs don't write the same files
+ */
+let generationQueue: Promise<unknown> = Promise.resolve();
+
+const runExclusive = <T>(task: () => Promise<T>): Promise<T> => {
+  const previous = generationQueue;
+
+  const run = (async () => {
+    await previous;
+
+    return task();
+  })();
+
+  generationQueue = Result.tryPromise(() => run);
+
+  return run;
+};
+
+/**
  * Prepare the icon files
  * @param config - The config
  * @param configModified - Whether the config has been modified
  */
-const prepareIconFiles = async (
+const prepareIconFiles = (
   config: Required<MoniconConfig>,
   context: MoniconPluginContext
-) => {
-  const icons = await generateIcons(config);
+) =>
+  runExclusive(async () => {
+    const icons = await generateIcons(config);
 
-  const plugins = await loadPlugins(config, context, icons);
+    const plugins = await loadPlugins(config, context, icons);
 
-  const files = await runPlugins(plugins, context, icons);
+    const files = await runPlugins(plugins, context, icons);
 
-  await Promise.all(
-    plugins.map(async (plugin) =>
-      plugin.beforeWriteFiles?.({ ...context, files })
-    )
-  );
+    await Promise.all(
+      plugins.map(async (plugin) =>
+        plugin.beforeWriteFiles?.({ ...context, files })
+      )
+    );
 
-  await writeFiles(files);
+    await writeFiles(files);
 
-  await Promise.all(
-    plugins.map(async (plugin) =>
-      plugin.afterWriteFiles?.({ ...context, files })
-    )
-  );
-};
-
-const resolvePlugins = (plugins: MoniconPluginFunction[]) => {
-  const resolvedPlugins = new Map<string, MoniconPluginFunction>();
-
-  plugins.forEach((plugin) => {
-    const pluginInstance = plugin({ icons: [] });
-
-    resolvedPlugins.set(pluginInstance.name, plugin);
+    await Promise.all(
+      plugins.map(async (plugin) =>
+        plugin.afterWriteFiles?.({ ...context, files })
+      )
+    );
   });
 
-  return Array.from(resolvedPlugins.values());
+/**
+ * Remove duplicate plugin instances
+ */
+const resolvePlugins = (plugins: MoniconPluginFunction[]) =>
+  Array.from(new Set(plugins));
+
+const defaultConfig: Required<MoniconConfig> = {
+  icons: [],
+  watch: false,
+  plugins: [],
+  loaders: {},
+  collections: [],
 };
 
-/**
- * Bootstrap the icon generator
- * @param options - The options
- */
-export const bootstrap = async (options?: MoniconConfig) => {
-  const defaultConfig: Required<MoniconConfig> = {
-    icons: [],
-    watch: true,
-    plugins: [],
-    loaders: {},
-    collections: [],
-  };
-
-  const loadedConfig = await loadConfigFile();
-
+const resolveConfig = (
+  fileConfig: MoniconConfig | undefined,
+  options: MoniconConfig | undefined
+) => {
   const config = merge.all<Required<MoniconConfig>>([
     defaultConfig,
-    loadedConfig?.config ?? {},
+    fileConfig ?? {},
     options ?? {},
   ]);
 
   config.plugins = resolvePlugins(config.plugins);
+
+  return config;
+};
+
+/**
+ * Bootstrap the icon generator
+ * @param options - The options, merged over the config file
+ */
+export const bootstrap = async (options?: MoniconConfig) => {
+  const loadedConfig = await loadConfigFile();
+
+  const config = resolveConfig(loadedConfig?.config, options);
 
   console.log("[Monicon] Starting icon generation...");
 
@@ -83,18 +106,16 @@ export const bootstrap = async (options?: MoniconConfig) => {
     configUpdated: false,
   });
 
-  if (config.watch) {
-    watchConfigFile({
+  if (config.watch && loadedConfig.filepath) {
+    await watchConfigFile({
+      filepath: loadedConfig.filepath,
       onUpdate: async (newConfig) => {
         console.log("[Monicon] Config updated, re-generating icons...");
 
-        await prepareIconFiles(
-          { ...defaultConfig, ...newConfig },
-          {
-            configFilePath: loadedConfig.filepath,
-            configUpdated: true,
-          }
-        );
+        await prepareIconFiles(resolveConfig(newConfig, options), {
+          configFilePath: loadedConfig.filepath,
+          configUpdated: true,
+        });
       },
     });
   }

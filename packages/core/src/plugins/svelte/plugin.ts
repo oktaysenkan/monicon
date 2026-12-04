@@ -1,13 +1,26 @@
-import { Eta } from "eta";
 import * as prettier from "prettier";
 import { MoniconPlugin } from "../types";
-import template from "./templates";
 import { generic, GenericPluginOptions } from "../generic";
-import { ComponentNameOptions, getComponentName } from "../../utils/name";
+import { ComponentNameOptions } from "../../utils/name";
+import { escapeSvelteText } from "../../utils/markup";
+import { injectProps } from "../../utils/props";
 
-export type SveltePluginOptionsInternal = ComponentNameOptions
+export type SveltePluginOptionsInternal = ComponentNameOptions & {
+  /**
+   * Generate Svelte 5 runes-mode components (`$props()`) instead of using
+   * `$$restProps`. Required when `compilerOptions.runes` is enabled.
+   * @default false
+   */
+  runes?: boolean;
+};
 
 export type SveltePluginOptions = GenericPluginOptions<SveltePluginOptionsInternal>;
+
+const runesScript = `<script>
+  let { ...props } = $props();
+</script>
+
+`;
 
 /**
  * Svelte plugin to generate icon files
@@ -17,36 +30,16 @@ export const svelte: MoniconPlugin<SveltePluginOptions> = (_options) => generic(
   name: "monicon-svelte-plugin",
   extension: "svelte",
   content: async (icon) => {
-    const options: SveltePluginOptions = {
-      suffix: "Icon",
-      outputPath: "'src/lib/components/icons",
-      ..._options,
-    };
+    const runes = _options?.runes ?? false;
 
-    const eta = new Eta({ autoEscape: false });
+    const formattedSvg = await prettier.format(icon.svg, { parser: "html" });
 
-    const componentName = getComponentName(icon, options);
-
-    const fileContent = eta.renderString(template, {
-      name: componentName,
-      code: icon.svg,
-      height: icon.height,
-      width: icon.width,
-    });
-
-    const fileContentWithProps = fileContent.replace(
-      /(<svg\b[^>]*)(?=>)/,
-      "$1 {...$$$restProps}"
+    const markup = injectProps(
+      escapeSvelteText(formattedSvg.trim()),
+      runes ? "{...props}" : "{...$$restProps}"
     );
 
-    const formattedCode = await prettier.format(fileContentWithProps, {
-      parser: "babel",
-    });
-
-    // TODO: prettier-plugin-svelte
-    const fixedCode = formattedCode.replace(";", "");
-
-    return fixedCode;
+    return `${runes ? runesScript : ""}${markup}\n`;
   },
   ..._options,
 });

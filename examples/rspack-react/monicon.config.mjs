@@ -12,7 +12,6 @@ export default {
     "logos:apache",
     "lucide:badge-check",
     "lucide:cloud-download",
-    "lucide:attachment-2",
   ],
   // collections: ["lucide"],
   loaders: {

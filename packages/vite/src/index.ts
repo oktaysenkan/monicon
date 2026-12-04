@@ -1,34 +1,30 @@
 import type { PluginOption } from "vite";
 import { bootstrap, MoniconConfig } from "@monicon/core";
-
-// Remix's vite plugin calls resolveId before buildStart, so we need to wait for the bootstrap to complete before resolving the id.
-let bootstrapPromise: Promise<void> | null = null;
+import { Result } from "better-result";
 
 export const monicon = (config?: MoniconConfig): PluginOption => {
-  return {
-    name: "vite-monicon",
-    async buildStart() {
-      if (bootstrapPromise) return;
+  let bootstrapPromise: Promise<void> | null = null;
 
-      const isWatching =
-        Boolean(this?.meta?.watchMode) ||
-        process.env.NODE_ENV === "development";
+  const start = (watchMode: boolean) => {
+    if (!bootstrapPromise) {
+      const isWatching = watchMode || process.env.NODE_ENV === "development";
 
       bootstrapPromise = bootstrap({ watch: isWatching, ...config });
-    },
-    resolveId: async () => {
-      await bootstrapPromise;
+    }
 
-      return;
+    return bootstrapPromise;
+  };
+
+  return {
+    name: "vite-monicon",
+    enforce: "pre",
+    buildStart() {
+      void Result.tryPromise(() => start(Boolean(this?.meta?.watchMode)));
     },
-    config: async () => {
-      return {
-        server: {
-          fs: {
-            allow: [".."],
-          },
-        },
-      };
+    async resolveId() {
+      await start(Boolean(this?.meta?.watchMode));
+
+      return null;
     },
   };
 };
