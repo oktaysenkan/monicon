@@ -1,5 +1,12 @@
 # @monicon/cli
 
+## 2.1.1
+
+### Patch Changes
+
+- Updated dependencies [[`5fec80c`](https://github.com/oktaysenkan/monicon/commit/5fec80cbd2908234bc88a2c342ba3832b10b3939)]:
+  - @monicon/core@2.1.1
+
 ## 2.1.0
 
 ### Minor Changes

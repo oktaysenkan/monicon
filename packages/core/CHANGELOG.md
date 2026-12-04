@@ -1,5 +1,11 @@
 # @monicon/core
 
+## 2.1.1
+
+### Patch Changes
+
+- [#97](https://github.com/oktaysenkan/monicon/pull/97) [`5fec80c`](https://github.com/oktaysenkan/monicon/commit/5fec80cbd2908234bc88a2c342ba3832b10b3939) Thanks [@oktaysenkan](https://github.com/oktaysenkan)! - Load `monicon.config.ts` with jiti instead of cosmiconfig's TypeScript loader. cosmiconfig compiled the config to a temporary `monicon.config.cjs` and deleted it after loading, which made webpack's persistent cache fail (`Caching failed for pack: ENOENT ... monicon.config.cjs`) in Next.js and other webpack builds. TypeScript configs also no longer need `typescript` to be installed.
+
 ## 2.1.0
 
 ### Minor Changes
