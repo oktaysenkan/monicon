@@ -1,5 +1,12 @@
 # @monicon/rollup
 
+## 2.1.0
+
+### Patch Changes
+
+- Updated dependencies [[`8aeb6e4`](https://github.com/oktaysenkan/monicon/commit/8aeb6e4e7c257a040c4baaeb503636b1756b064c)]:
+  - @monicon/vite@2.1.0
+
 ## 2.0.8
 
 ### Patch Changes

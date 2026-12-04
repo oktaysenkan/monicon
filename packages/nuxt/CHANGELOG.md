@@ -1,5 +1,12 @@
 # @monicon/nuxt
 
+## 2.1.0
+
+### Patch Changes
+
+- Updated dependencies [[`3eccd6a`](https://github.com/oktaysenkan/monicon/commit/3eccd6a75c3c873a2c21e672901d42019055de7a), [`8aeb6e4`](https://github.com/oktaysenkan/monicon/commit/8aeb6e4e7c257a040c4baaeb503636b1756b064c)]:
+  - @monicon/core@2.1.0
+
 ## 2.0.8
 
 ### Patch Changes
