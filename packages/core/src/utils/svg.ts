@@ -1,6 +1,13 @@
-import { JSDOM } from "jsdom";
-import { parseSync, stringify } from "svgson";
-import type { CollectionIcon } from "../types";
+import { parseSync, stringify, type INode } from "svgson";
+import { getParser } from "./parser";
+
+export type SvgSource = {
+  body: string;
+  width: number;
+  height: number;
+  left?: number;
+  top?: number;
+};
 
 export const toPx = (value: string) => {
   if (value.endsWith("em")) {
@@ -10,25 +17,103 @@ export const toPx = (value: string) => {
   return parseFloat(value);
 };
 
+const DEFAULT_SIZE = 16;
+
+/**
+ * Root `<svg>` attributes that don't affect how the shapes are painted
+ */
+const isNonPresentationalAttribute = (name: string) =>
+  name === "xmlns" ||
+  name.startsWith("xmlns:") ||
+  name.startsWith("xml:") ||
+  name.startsWith("aria-") ||
+  name.startsWith("data-") ||
+  [
+    "version",
+    "baseProfile",
+    "viewBox",
+    "width",
+    "height",
+    "x",
+    "y",
+    "id",
+    "class",
+    "role",
+    "focusable",
+    "preserveAspectRatio",
+    "enable-background",
+  ].includes(name);
+
+/**
+ * Parse a viewBox attribute
+ * @returns `[minX, minY, width, height]` or `undefined` if the value is invalid
+ */
+export const parseViewBox = (viewBox?: string) => {
+  if (!viewBox) return undefined;
+
+  const parts = viewBox.trim().split(/[\s,]+/).map(Number);
+
+  if (parts.length !== 4 || !parts.every(Number.isFinite)) return undefined;
+
+  if (parts[2] <= 0 || parts[3] <= 0) return undefined;
+
+  return parts as [number, number, number, number];
+};
+
+const parseLength = (value?: string) => {
+  if (!value || value.trim().endsWith("%")) return undefined;
+
+  const parsed = toPx(value.trim());
+
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+};
+
+/**
+ * Turn an SVG document into an icon, moving root presentation attributes to a wrapping `<g>`
+ */
 export const transformIcon = (svg: string) => {
   const svgObject = parseSync(svg);
 
-  const viewBox = svgObject.attributes?.viewBox;
+  const attributes = svgObject.attributes ?? {};
 
-  const [, , widthAsString, heightAsString] = viewBox?.split(" ") ?? [];
+  const viewBox = parseViewBox(attributes.viewBox);
 
-  const width = toPx(widthAsString ?? "1em");
-  const height = toPx(heightAsString ?? "1em");
+  const [left, top, width, height] = viewBox ?? [
+    0,
+    0,
+    parseLength(attributes.width) ?? DEFAULT_SIZE,
+    parseLength(attributes.height) ?? DEFAULT_SIZE,
+  ];
 
-  const body = svgObject.children
-    .map((child) => stringify(child, { selfClose: false }))
-    .join("");
+  const presentationAttributes = Object.fromEntries(
+    Object.entries(attributes).filter(
+      ([name]) => !isNonPresentationalAttribute(name)
+    )
+  );
+
+  const children = svgObject.children as INode[];
+
+  const body =
+    Object.keys(presentationAttributes).length > 0
+      ? stringify(
+          {
+            name: "g",
+            type: "element",
+            value: "",
+            attributes: presentationAttributes,
+            children,
+          },
+          { selfClose: false }
+        )
+      : children.map((child) => stringify(child, { selfClose: false })).join("");
 
   return {
     svg,
     body,
-    width: width,
-    height: height,
+    width,
+    height,
+    left,
+    top,
   };
 };
 
@@ -37,13 +122,10 @@ export const transformIcon = (svg: string) => {
  * @param icon - The icon to create the SVG from
  * @returns The SVG
  */
-export const createSvg = (icon: Required<CollectionIcon>) => {
-  const { window } = new JSDOM();
-  const parser = new window.DOMParser();
+export const createSvg = (icon: SvgSource) => {
+  const viewBox = `${icon.left ?? 0} ${icon.top ?? 0} ${icon.width} ${icon.height}`;
 
-  const viewBox = `0 0 ${icon.width} ${icon.height}`;
-
-  const dom = parser.parseFromString(
+  const dom = getParser().parseFromString(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${icon.body}</svg>`,
     "image/svg+xml"
   );

@@ -1,4 +1,5 @@
 import { MoniconConfig, bootstrap } from "@monicon/core";
+import { Result } from "better-result";
 import { Compiler } from "webpack";
 
 const pluginName = "webpack-monicon";
@@ -13,14 +14,21 @@ export class MoniconPlugin {
     this.config = config ?? {};
   }
 
-  async apply(compiler: Compiler) {
+  apply(compiler: Compiler) {
     const watch = compiler.options.watch === true;
 
-    compiler.hooks.beforeCompile.tap("MoniconWebpackPlugin", async () => {
-      if (!this.bootstrapPromise)
-        this.bootstrapPromise = bootstrap({ watch, ...this.config });
+    compiler.hooks.beforeCompile.tapPromise("MoniconWebpackPlugin", async () => {
+      const pending = (this.bootstrapPromise ??= bootstrap({
+        watch,
+        ...this.config,
+      }));
 
-      await this.bootstrapPromise;
+      const result = await Result.tryPromise(() => pending);
+
+      if (result.isErr()) {
+        this.bootstrapPromise = null;
+        throw result.error.cause;
+      }
     });
   }
 }

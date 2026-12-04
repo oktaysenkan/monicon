@@ -1,17 +1,27 @@
 import type { IntermediateConfigT } from "metro-config";
 import { bootstrap, MoniconConfig } from "@monicon/core";
+import { Result } from "better-result";
 
-// @ts-expect-error __DEV__ is not defined in the globalThis object
-const isDevelopmentMode = typeof __DEV__ !== "undefined" ? __DEV__ : false;
+const isDevelopmentMode = () => process.env.NODE_ENV === "development";
 
 export const withMonicon = (
   metroConfig: IntermediateConfigT,
   config?: MoniconConfig
 ): IntermediateConfigT => {
-  void bootstrap({
-    watch: isDevelopmentMode,
-    ...config,
-  });
+  const generate = async () => {
+    const result = await Result.tryPromise(() =>
+      bootstrap({
+        ...(isDevelopmentMode() ? { watch: true } : {}),
+        ...config,
+      })
+    );
+
+    if (result.isErr()) {
+      console.error("[Monicon] Failed to generate icons.", result.error.cause);
+    }
+  };
+
+  void generate();
 
   return metroConfig;
 };

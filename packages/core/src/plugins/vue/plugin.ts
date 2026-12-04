@@ -4,12 +4,21 @@ import { MoniconPlugin } from "../types";
 import templates from "./templates";
 import { generic, GenericPluginOptions } from "../generic";
 import { ComponentNameOptions, getComponentName } from "../../utils/name";
+import { injectProps } from "../../utils/props";
 
 export type VuePluginOptionsInternal = ComponentNameOptions & {
   template?: "js" | "ts";
 }
 
 export type VuePluginOptions = GenericPluginOptions<VuePluginOptionsInternal>;
+
+/**
+ * Render `<style>` elements, which Vue ignores in templates, as `<component is="style">`
+ */
+const escapeVueStyle = (svg: string) =>
+  svg
+    .replace(/<style\b/g, '<component is="style"')
+    .replace(/<\/style>/g, "</component>");
 
 /**
  * Vue plugin to generate icon files
@@ -36,15 +45,12 @@ export const vue: MoniconPlugin<VuePluginOptions> = (_options) => generic({
 
     const fileContent = eta.renderString(template, {
       name: componentName,
-      code: icon.svg,
+      code: escapeVueStyle(icon.svg),
       height: icon.height,
       width: icon.width,
     });
 
-    const fileContentWithProps = fileContent.replace(
-      /(<svg\b[^>]*)(?=>)/,
-      '$1 v-bind="props"'
-    );
+    const fileContentWithProps = injectProps(fileContent, 'v-bind="props"');
 
     const formattedCode = await prettier.format(fileContentWithProps, {
       parser: "vue",

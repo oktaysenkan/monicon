@@ -5,6 +5,8 @@ import { MoniconPlugin } from "../types";
 import templates from "./templates";
 import { generic, GenericPluginOptions } from "../generic";
 import { ComponentNameOptions, getComponentName } from "../../utils/name";
+import { injectProps } from "../../utils/props";
+import { convertWithProtectedText } from "../../utils/markup";
 
 export type ReactPluginOptionsInternal = ComponentNameOptions & {
   format?: "jsx" | "tsx";
@@ -32,7 +34,7 @@ export const react: MoniconPlugin<ReactPluginOptions> =
 
       const fileFormat = options?.format ?? "tsx";
 
-      const reactCode = htmlToJsx(icon.svg);
+      const reactCode = convertWithProtectedText(icon.svg, htmlToJsx);
 
       const templateContent = templates[fileFormat];
 
@@ -44,10 +46,7 @@ export const react: MoniconPlugin<ReactPluginOptions> =
         width: icon.width,
       });
 
-      const fileContentWithProps = fileContent.replace(
-        /(<svg\b[^>]*)(?=>)/,
-        "$1 {...props}"
-      );
+      const fileContentWithProps = injectProps(fileContent, "{...props}");
 
       const formattedCode = await prettier.format(fileContentWithProps, {
         parser: fileFormat === "tsx" ? "typescript" : "babel",

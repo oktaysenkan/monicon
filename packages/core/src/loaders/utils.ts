@@ -1,9 +1,8 @@
-import * as _ from "radashi";
-import * as f from "fuuu";
+import { Result } from "better-result";
 import { parseSync } from "svgson";
 
-export const isValidSvg = (svg: string) => {
-  const parsed = f.syncSafe(() => parseSync(svg));
-
-  return !parsed.error;
-};
+export const isValidSvg = (svg: string) =>
+  Result.try(() => parseSync(svg)).match({
+    ok: (node) => node.name === "svg",
+    err: () => false,
+  });

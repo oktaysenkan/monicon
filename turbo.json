@@ -74,6 +74,9 @@
       "cache": false,
       "persistent": true
     },
+    "test": {
+      "dependsOn": ["build"]
+    },
     "lint": {},
     "clean": {
       "cache": false

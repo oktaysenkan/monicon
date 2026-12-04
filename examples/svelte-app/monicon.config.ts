@@ -17,8 +17,7 @@ export default {
 		'logos:atom-icon',
 		'logos:apache',
 		'lucide:badge-check',
-		'lucide:cloud-download',
-		'lucide:attachment-2'
+		'lucide:cloud-download'
 	],
 	// collections: ["lucide"],
 	loaders: {

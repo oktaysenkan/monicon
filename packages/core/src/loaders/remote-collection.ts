@@ -1,4 +1,4 @@
-import * as f from "fuuu";
+import { Result } from "better-result";
 import * as _ from "radashi";
 import { Content, Loader, LoaderResult } from "./types";
 import { isValidSvg } from "./utils";
@@ -20,28 +20,35 @@ export const loadRemoteCollection: Loader<RemoteCollectionLoaderOptions> =
 
         const options = typeof value === "string" ? undefined : value.options;
 
-        const response = await f.safe(() => fetch(url, options));
+        const response = await Result.tryPromise(() => fetch(url, options));
 
-        if (response.error) {
+        if (response.isErr()) {
           console.warn(`[Monicon] Request to "${url}" failed.`);
           return;
         }
 
-        const content = await f.safe(() => response.data.text());
+        if (!response.value.ok) {
+          console.warn(
+            `[Monicon] Request to "${url}" failed with status ${response.value.status}.`
+          );
+          return;
+        }
 
-        if (content.error) {
+        const content = await Result.tryPromise(() => response.value.text());
+
+        if (content.isErr()) {
           console.warn(`[Monicon] Unable to parse response from "${url}".`);
           return;
         }
 
-        if (!isValidSvg(content.data)) {
+        if (!isValidSvg(content.value)) {
           console.warn(
             `[Monicon] The response from "${url}" is not a valid SVG.`
           );
           return;
         }
 
-        return { name: key, content: content.data } as Content;
+        return { name: key, content: content.value } as Content;
       })
     );
 
