@@ -1,6 +1,6 @@
 {
   "name": "@monicon/vite",
-  "version": "2.0.8",
+  "version": "2.1.0",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -31,7 +31,7 @@
   },
   "devDependencies": {
     "@monicon/test-utils": "*",
-    "@monicon/typescript-config": "2.0.8",
+    "@monicon/typescript-config": "2.1.0",
     "better-result": "^3.0.1",
     "semver": "^7.6.3",
     "tsup": "^8.0.1",
@@ -40,6 +40,6 @@
     "vitest": "^2.1.8"
   },
   "dependencies": {
-    "@monicon/core": "2.0.8"
+    "@monicon/core": "2.1.0"
   }
 }
