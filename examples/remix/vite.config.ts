@@ -4,5 +4,5 @@ import tsconfigPaths from "vite-tsconfig-paths";
 import monicon from "@monicon/vite";
 
 export default defineConfig({
-  plugins: [remix(), tsconfigPaths(), monicon()],
+  plugins: [remix(), tsconfigPaths({ root: "./" }), monicon()],
 });

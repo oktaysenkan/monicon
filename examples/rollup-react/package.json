@@ -5,7 +5,7 @@
   "main": "index.js",
   "license": "MIT",
   "scripts": {
-    "build": "rollup -c --dev",
+    "build": "rollup -c",
     "dev": "rollup -c --watch"
   },
   "dependencies": {

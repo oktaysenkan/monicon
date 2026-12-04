@@ -64,6 +64,7 @@
     "eta": "^3.5.0",
     "glob": "^11.0.2",
     "html-to-jsx-transform": "^1.2.0",
+    "jiti": "^2.6.1",
     "jsdom": "^26.0.0",
     "lodash": "^4.17.21",
     "pascalcase": "^2.0.0",
