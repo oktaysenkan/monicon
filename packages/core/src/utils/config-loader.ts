@@ -1,7 +1,8 @@
 import { Result } from "better-result";
 import chokidar from "chokidar";
 import { cosmiconfig, type Loader } from "cosmiconfig";
-import { loadJsSync, loadTsSync } from "cosmiconfig/dist/loaders.js";
+import { loadJsSync } from "cosmiconfig/dist/loaders.js";
+import { createJiti } from "jiti";
 import { pathToFileURL } from "url";
 
 import type { MoniconConfig } from "../types";
@@ -47,13 +48,20 @@ const loadJs: Loader = async (filepath, content) => {
   return (await dynamicImport(url.href)).default;
 };
 
+/**
+ * Load a TS config with jiti. cosmiconfig writes a temporary `.cjs` next to the config and
+ * leaves it in the require cache, which breaks webpack's persistent cache once it is deleted
+ */
+const loadTs: Loader = (filepath) =>
+  createJiti(filepath, { moduleCache: false }).import(filepath, { default: true });
+
 const explorer = cosmiconfig("monicon", {
   cache: false,
   loaders: {
     ".js": loadJs,
     ".mjs": loadJs,
     ".cjs": loadJsSync,
-    ".ts": loadTsSync,
+    ".ts": loadTs,
   },
 });
 

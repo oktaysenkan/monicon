@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { createProject } from "@monicon/test-utils";
@@ -46,5 +48,21 @@ describe("loadConfigFile", () => {
     });
 
     expect((await loadConfigFile()).config.icons).toEqual(["mdi:account"]);
+  });
+
+  it("loads monicon.config.ts without leaving a compiled file behind", async () => {
+    const project = await createProject({
+      "monicon.config.ts": 'export default { icons: ["mdi:account"] as string[] };',
+    });
+    const projectPath = await fs.realpath(project.path);
+
+    await loadConfigFile();
+
+    const cachedFiles = Object.keys(createRequire(import.meta.url).cache).filter((file) =>
+      file.startsWith(projectPath)
+    );
+
+    expect(cachedFiles).toEqual([]);
+    expect(await fs.readdir(projectPath)).toEqual(["monicon.config.ts"]);
   });
 });
