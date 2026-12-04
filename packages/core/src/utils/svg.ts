@@ -1,5 +1,5 @@
-import { JSDOM } from "jsdom";
 import { parseSync, stringify, type INode } from "svgson";
+import { getParser } from "./parser";
 
 export type SvgSource = {
   body: string;
@@ -115,20 +115,6 @@ export const transformIcon = (svg: string) => {
     left,
     top,
   };
-};
-
-let sharedParser: DOMParser | undefined;
-
-/**
- * Share one DOMParser, a JSDOM instance per icon is slow and memory hungry
- */
-const getParser = () => {
-  if (!sharedParser) {
-    const { window } = new JSDOM();
-    sharedParser = new window.DOMParser();
-  }
-
-  return sharedParser;
 };
 
 /**
