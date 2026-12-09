@@ -1,6 +1,6 @@
 import path from "node:path";
 import { Effect, Layer } from "effect";
-import { vi } from "vitest";
+import { type Mock, vi } from "vitest";
 import type { Icon, MoniconConfig, MoniconLogger } from "../../src";
 import type { MoniconPluginFunction } from "../../src/plugins";
 import { NetworkOptions } from "../../src/application/ports/network-options";
@@ -18,9 +18,11 @@ const IconSourcesLive = Layer.mergeAll(IconifyIconSets.layer, PolicyLoaderFetch.
   Layer.provideMerge(GlobalFetch.layer)
 );
 
+type RecordingLogger = { [Level in keyof MoniconLogger]: Mock<MoniconLogger[Level]> };
+
 /** A logger that records each message, by level */
 export const recordingLogger = () => {
-  const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() } satisfies MoniconLogger;
+  const logger: RecordingLogger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
 
   const messages = (level: keyof typeof logger) => logger[level].mock.calls.map(([message]) => message);
 

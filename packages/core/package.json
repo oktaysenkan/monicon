@@ -64,6 +64,7 @@
   "devDependencies": {
     "@builder.io/qwik": "^1.9.1",
     "@effect/platform-node": "4.2.1",
+    "@effect/vitest": "^4.2.1",
     "@iconify/json": "^2.2.251",
     "@iconify/types": "^2.0.0",
     "@monicon/test-utils": "*",
@@ -78,9 +79,9 @@
     "memfs": "^4.6.0",
     "svelte": "^5.0.0",
     "tsup": "^8.0.1",
-    "typescript": "^5.3.3",
+    "typescript": "^5.6.2",
     "typescript-eslint": "^8.75.0",
-    "vitest": "^2.1.8",
+    "vitest": "^5.1.2",
     "vue": "^3.5.10"
   },
   "dependencies": {
