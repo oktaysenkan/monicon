@@ -9,6 +9,7 @@ const runClean = (options: Parameters<typeof clean>[0]) =>
     files: [],
     configUpdated: false,
     configFilePath: "",
+    logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   });
 
 /** Files left in the volume (`toJSON` lists empty directories as `null`) */

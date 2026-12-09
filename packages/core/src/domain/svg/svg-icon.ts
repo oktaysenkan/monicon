@@ -1,4 +1,6 @@
+import { Result } from "effect";
 import { parseSync, stringify, type INode } from "svgson";
+import type { Icon } from "../icon";
 import { getParser } from "./parser";
 
 export type SvgSource = {
@@ -71,9 +73,9 @@ const parseLength = (value?: string) => {
 /**
  * Turn an SVG document into an icon, moving root presentation attributes to a wrapping `<g>`
  */
-export const transformIcon = (svg: string) => {
-  const svgObject = parseSync(svg);
+export const transformIcon = (svg: string) => transformNode(svg, parseSync(svg));
 
+const transformNode = (svg: string, svgObject: INode) => {
   const attributes = svgObject.attributes ?? {};
 
   const viewBox = parseViewBox(attributes.viewBox);
@@ -131,4 +133,25 @@ export const createSvg = (icon: SvgSource) => {
   );
 
   return dom.documentElement.outerHTML;
+};
+
+/** Parse an SVG document, or return `null` when it isn't one: invalid markup or a root other than `<svg>`. */
+const parseSvgDocument = (svg: string): INode | null => {
+  const node = Result.getOrNull(Result.try(() => parseSync(svg)));
+
+  return node?.name === "svg" ? node : null;
+};
+
+/**
+ * Turn an SVG document from a loader into the icon `name`
+ * @returns The icon, or `null` when the input isn't an SVG document
+ */
+export const iconFromSvg = (name: string, svg: string): Icon | null => {
+  const node = parseSvgDocument(svg);
+
+  if (!node) return null;
+
+  const icon = transformNode(svg, node);
+
+  return { ...icon, name, svg: createSvg(icon) };
 };

@@ -1,6 +1,9 @@
 {
   "name": "@monicon/vite",
   "version": "2.1.1",
+  "engines": {
+    "node": ">=22.19"
+  },
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -9,13 +12,16 @@
   ],
   "exports": {
     ".": {
-      "require": "./dist/index.js",
-      "import": "./dist/index.mjs"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
     },
-    "./*": {
-      "require": "./dist/*/index.js",
-      "import": "./dist/*/index.mjs"
-    }
+    "./package.json": "./package.json"
   },
   "publishConfig": {
     "access": "public"
@@ -32,7 +38,6 @@
   "devDependencies": {
     "@monicon/test-utils": "*",
     "@monicon/typescript-config": "2.1.1",
-    "better-result": "^3.0.1",
     "semver": "^7.6.3",
     "tsup": "^8.0.1",
     "typescript": "^5.3.3",

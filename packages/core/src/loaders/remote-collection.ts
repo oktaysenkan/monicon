@@ -1,7 +1,7 @@
-import { Result } from "better-result";
+import { Result } from "effect";
 import * as _ from "radashi";
-import { Content, Loader, LoaderResult } from "./types";
-import { isValidSvg } from "./utils";
+import { Content, Loader, LoaderContext, LoaderResult } from "./types";
+import { isValidSvg, tryPromise } from "./utils";
 
 export type RemoteCollectionLoaderOptions = Record<
   string,
@@ -12,43 +12,53 @@ export type RemoteCollectionLoaderOptions = Record<
     }
 >;
 
+const loadSvg = async (
+  { fetch, logger }: LoaderContext,
+  url: string,
+  options: RequestInit | undefined
+) => {
+  const request = await tryPromise(() => fetch(url, options));
+
+  if (Result.isFailure(request)) {
+    logger.warn(`Request to "${url}" failed.`);
+    return;
+  }
+
+  const response = request.success;
+
+  if (!response.ok) {
+    logger.warn(`Request to "${url}" failed with status ${response.status}.`);
+    return;
+  }
+
+  const read = await tryPromise(() => response.text());
+
+  if (Result.isFailure(read)) {
+    logger.warn(`Unable to parse response from "${url}".`);
+    return;
+  }
+
+  const content = read.success;
+
+  if (!isValidSvg(content)) {
+    logger.warn(`The response from "${url}" is not a valid SVG.`);
+    return;
+  }
+
+  return content;
+};
+
 export const loadRemoteCollection: Loader<RemoteCollectionLoaderOptions> =
-  (input) => async () => {
+  (input) => async (context) => {
     const asArray = await Promise.all(
       Object.entries(input).map(async ([key, value]) => {
         const url = typeof value === "string" ? value : value.url;
 
         const options = typeof value === "string" ? undefined : value.options;
 
-        const response = await Result.tryPromise(() => fetch(url, options));
+        const content = await loadSvg(context, url, options);
 
-        if (response.isErr()) {
-          console.warn(`[Monicon] Request to "${url}" failed.`);
-          return;
-        }
-
-        if (!response.value.ok) {
-          console.warn(
-            `[Monicon] Request to "${url}" failed with status ${response.value.status}.`
-          );
-          return;
-        }
-
-        const content = await Result.tryPromise(() => response.value.text());
-
-        if (content.isErr()) {
-          console.warn(`[Monicon] Unable to parse response from "${url}".`);
-          return;
-        }
-
-        if (!isValidSvg(content.value)) {
-          console.warn(
-            `[Monicon] The response from "${url}" is not a valid SVG.`
-          );
-          return;
-        }
-
-        return { name: key, content: content.value } as Content;
+        return content === undefined ? undefined : ({ name: key, content } as Content);
       })
     );
 

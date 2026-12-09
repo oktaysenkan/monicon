@@ -18,8 +18,8 @@ export const debuggerPlugin: MoniconPlugin<DebuggerPluginOptions> =
 
         if (!enabled) return;
 
-        console.log(
-          `[Monicon - Debugger Plugin] On plugins load ${context.plugins.length} plugins`
+        context.logger.info(
+          `[Debugger Plugin] On plugins load ${context.plugins.length} plugins`
         );
       },
       beforeGenerate: (context) => {
@@ -27,8 +27,8 @@ export const debuggerPlugin: MoniconPlugin<DebuggerPluginOptions> =
 
         if (!enabled) return;
 
-        console.log(
-          `[Monicon - Debugger Plugin] Before generate ${context.icons.length} icons`
+        context.logger.info(
+          `[Debugger Plugin] Before generate ${context.icons.length} icons`
         );
       },
       afterGenerate: (context) => {
@@ -36,8 +36,8 @@ export const debuggerPlugin: MoniconPlugin<DebuggerPluginOptions> =
 
         if (!enabled) return;
 
-        console.log(
-          `[Monicon - Debugger Plugin] After generate ${context.icons.length} icons`
+        context.logger.info(
+          `[Debugger Plugin] After generate ${context.icons.length} icons`
         );
       },
       beforeWriteFiles: (context) => {
@@ -45,8 +45,8 @@ export const debuggerPlugin: MoniconPlugin<DebuggerPluginOptions> =
 
         if (!enabled) return;
 
-        console.log(
-          `[Monicon - Debugger Plugin] Before write files ${context.files.length} files`
+        context.logger.info(
+          `[Debugger Plugin] Before write files ${context.files.length} files`
         );
       },
       afterWriteFiles: (context) => {
@@ -54,8 +54,8 @@ export const debuggerPlugin: MoniconPlugin<DebuggerPluginOptions> =
 
         if (!enabled) return;
 
-        console.log(
-          `[Monicon - Debugger Plugin] After write files ${context.files.length} files`
+        context.logger.info(
+          `[Debugger Plugin] After write files ${context.files.length} files`
         );
       },
     };

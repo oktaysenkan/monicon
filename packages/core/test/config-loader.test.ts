@@ -3,34 +3,52 @@ import fs from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { createProject } from "@monicon/test-utils";
-import { loadConfigFile } from "../src/utils";
+import { captureConsole, createProject, useFakeIconify } from "@monicon/test-utils";
+import { bootstrap, type Icon } from "../src";
+import { configFormats } from "./config-formats";
 
-const utilsEntry = path.resolve(__dirname, "../dist/utils/index.cjs");
+const mainEntry = path.resolve(__dirname, "../dist/index.cjs");
+const fakeIconify = require.resolve("@monicon/test-utils/fake-iconify");
 
-const loadInSubprocess = (cwd: string, flags: string[]) =>
+/** Run bootstrap() from the built CJS entry in a new Node.js process; print the generated icon names */
+const iconsInSubprocess = (cwd: string, flags: string[]) =>
   execFileSync(
     process.execPath,
     [
       ...flags,
+      "--require",
+      fakeIconify,
       "-e",
       `(async () => {
-        const { config } = await require(${JSON.stringify(utilsEntry)}).loadConfigFile();
-        console.log(JSON.stringify(config.icons));
+        let names;
+        const capture = () => ({ icons }) => ({ name: "capture", generate: () => ((names = icons.map((icon) => icon.name)), []) });
+        await require(${JSON.stringify(mainEntry)}).bootstrap({ plugins: [capture()], logger: { info() {}, warn() {}, error() {} } });
+        console.log(JSON.stringify(names));
       })();`,
     ],
-    { cwd, encoding: "utf8" }
+    { cwd, encoding: "utf8", env: { ...process.env, MONICON_FAKE_FETCH: "1" } }
   ).trim();
 
 const withoutRequireEsm = ["--no-experimental-require-module", "--no-experimental-detect-module"];
 
-describe("loadConfigFile", () => {
+/** The icons bootstrap() generates, in this process */
+const generatedIcons = async () => {
+  let icons: Icon[] = [];
+
+  await bootstrap({ plugins: [(payload) => ((icons = payload.icons), { name: "capture", generate: () => [] })] });
+
+  return icons.map((icon) => icon.name);
+};
+
+describe("loading the config file", () => {
+  useFakeIconify();
+
   it("loads monicon.config.mjs without require(esm)", async () => {
     const project = await createProject({
       "monicon.config.mjs": 'export default { icons: ["mdi:home"] };',
     });
 
-    expect(loadInSubprocess(project.path, withoutRequireEsm)).toBe('["mdi:home"]');
+    expect(iconsInSubprocess(project.path, withoutRequireEsm)).toBe('["mdi:home"]');
   });
 
   it('loads an ESM monicon.config.js in a "type": "module" package without require(esm)', async () => {
@@ -39,24 +57,33 @@ describe("loadConfigFile", () => {
       "monicon.config.js": 'export default { icons: ["mdi:home"] };',
     });
 
-    expect(loadInSubprocess(project.path, withoutRequireEsm)).toBe('["mdi:home"]');
+    expect(iconsInSubprocess(project.path, withoutRequireEsm)).toBe('["mdi:home"]');
+  });
+
+  it.each(configFormats)("loads $file", async (format) => {
+    captureConsole();
+    await createProject(format.files(["mdi:home", "mdi:account"]));
+
+    expect(await generatedIcons()).toEqual(["mdi:home", "mdi:account"]);
   });
 
   it("loads monicon.config.ts", async () => {
+    captureConsole();
     await createProject({
       "monicon.config.ts": 'export default { icons: ["mdi:account"] as string[] };',
     });
 
-    expect((await loadConfigFile()).config.icons).toEqual(["mdi:account"]);
+    expect(await generatedIcons()).toEqual(["mdi:account"]);
   });
 
   it("loads monicon.config.ts without leaving a compiled file behind", async () => {
+    captureConsole();
     const project = await createProject({
       "monicon.config.ts": 'export default { icons: ["mdi:account"] as string[] };',
     });
     const projectPath = await fs.realpath(project.path);
 
-    await loadConfigFile();
+    await generatedIcons();
 
     const cachedFiles = Object.keys(createRequire(import.meta.url).cache).filter((file) =>
       file.startsWith(projectPath)
@@ -64,5 +91,44 @@ describe("loadConfigFile", () => {
 
     expect(cachedFiles).toEqual([]);
     expect(await fs.readdir(projectPath)).toEqual(["monicon.config.ts"]);
+  });
+
+  it("rejects with ConfigLoadError when the config file can't be loaded", async () => {
+    captureConsole();
+    const project = await createProject({ "monicon.config.js": 'module.exports = { icons: ["mdi:home" ' });
+
+    await expect(bootstrap()).rejects.toMatchObject({
+      name: "ConfigLoadError",
+      filepath: path.join(await fs.realpath(project.path), "monicon.config.js"),
+      cause: expect.objectContaining({ name: "SyntaxError" }),
+    });
+  });
+
+  it("rejects with InvalidConfigError naming a field of the wrong type", async () => {
+    captureConsole();
+    await createProject({ "monicon.config.js": 'module.exports = { icons: "mdi:home" };' });
+
+    const error = await bootstrap().catch((error: unknown) => error);
+
+    expect(error).toMatchObject({ name: "InvalidConfigError", path: "icons", expected: "an array of strings" });
+    expect((error as Error).message).toBe('Invalid config: "icons" must be an array of strings.');
+  });
+
+  it("rejects with ConfigFileNotFoundError when a config file is required and missing", async () => {
+    const output = captureConsole();
+    await createProject();
+
+    await expect(bootstrap({ requireConfigFile: true })).rejects.toMatchObject({
+      name: "ConfigFileNotFoundError",
+      message: expect.stringContaining("No config file found"),
+    });
+    expect(output.logs()).not.toContain("Starting icon generation");
+  });
+
+  it("generates without a config file by default", async () => {
+    captureConsole();
+    await createProject();
+
+    await expect(bootstrap({ icons: ["mdi:home"] })).resolves.toBeDefined();
   });
 });

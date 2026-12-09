@@ -1,14 +1,71 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { getIcons } = require("@iconify/utils");
+const { getIconData, getIcons, iconToHTML, iconToSVG } = require("@iconify/utils");
 
 const iconSetsDir = path.join(path.dirname(require.resolve("@iconify/json/package.json")), "json");
 
 const cache = new Map();
 const customSets = new Map();
 
-/** @type {{ calls: string[], failStatus: number | undefined, delayMs: number }} */
-const state = { calls: [], failStatus: undefined, delayMs: 0 };
+/**
+ * - `failStatus`: answer with this status, for the first `failTimes` requests when that is set
+ * - `delayMs`: wait before answering; `hang`: never answer; `stallBody`: send the headers and the
+ *   start of the body of full collections, then nothing
+ * - `aborted`: the URLs of requests aborted through their signal
+ * @type {{ calls: string[], aborted: string[], failStatus: number | undefined, failTimes: number | undefined, failures: number, delayMs: number, hang: boolean, stallBody: boolean }}
+ */
+const state = {
+  calls: [],
+  aborted: [],
+  failStatus: undefined,
+  failTimes: undefined,
+  failures: 0,
+  delayMs: 0,
+  hang: false,
+  stallBody: false,
+};
+
+/** A 200 response whose body sends its first bytes, then stalls until `signal` aborts */
+const stalledResponse = (url, signal) => {
+  const body = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('{"prefix":'));
+
+      signal?.addEventListener(
+        "abort",
+        () => {
+          state.aborted.push(url);
+          controller.error(abortError(signal));
+        },
+        { once: true }
+      );
+    },
+  });
+
+  return new Response(body, { status: 200, headers: { "content-type": "application/json" } });
+};
+
+const abortError = (signal) =>
+  signal.reason ?? Object.assign(new Error("This operation was aborted"), { name: "AbortError" });
+
+/** Wait `ms` (forever when `ms` is Infinity), rejecting as `fetch` does when `signal` aborts */
+const wait = (ms, url, signal) =>
+  new Promise((resolve, reject) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      state.aborted.push(url);
+      reject(abortError(signal));
+    };
+
+    const timer = ms === Infinity ? undefined : setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+
+    if (signal?.aborted) return onAbort();
+
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
 
 const loadSet = (prefix) => {
   if (customSets.has(prefix)) return customSets.get(prefix);
@@ -21,21 +78,44 @@ const loadSet = (prefix) => {
   return cache.get(prefix);
 };
 
+/** The SVG of one icon at `/<prefix>/<name>.svg`, as Iconify serves it; a 404 for anything else */
+const svgResponse = (pathname) => {
+  const [, prefix, name] = /^\/([a-z0-9-]+)\/([a-z0-9-]+)\.svg$/.exec(pathname) ?? [];
+  const set = prefix ? loadSet(prefix) : null;
+  const icon = set ? getIconData(set, name) : null;
+
+  if (!icon) return new Response("404", { status: 404 });
+
+  const { attributes, body } = iconToSVG(icon, { height: "auto" });
+
+  return new Response(iconToHTML(body, attributes), {
+    status: 200,
+    headers: { "content-type": "image/svg+xml" },
+  });
+};
+
 const json = (value) =>
   new Response(JSON.stringify(value), {
     status: 200,
     headers: { "content-type": "application/json" },
   });
 
-const fakeFetch = async (input) => {
-  const url = new URL(String(input));
+const fakeFetch = async (input, init) => {
+  const url = new URL(String(input instanceof Request ? input.url : input));
+  const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
 
   state.calls.push(url.toString());
 
-  if (state.delayMs) await new Promise((resolve) => setTimeout(resolve, state.delayMs));
+  if (state.hang) await wait(Infinity, url.toString(), signal);
+  else if (state.delayMs) await wait(state.delayMs, url.toString(), signal);
 
-  if (state.failStatus) {
+  if (state.failStatus && (state.failTimes === undefined || state.failures < state.failTimes)) {
+    state.failures++;
     return new Response("<html>Bad gateway</html>", { status: state.failStatus });
+  }
+
+  if (url.hostname === "api.iconify.design" && url.pathname.endsWith(".svg")) {
+    return svgResponse(url.pathname);
   }
 
   if (url.hostname === "api.iconify.design") {
@@ -50,6 +130,8 @@ const fakeFetch = async (input) => {
   }
 
   if (url.hostname === "raw.githubusercontent.com") {
+    if (state.stallBody) return stalledResponse(url.toString(), signal);
+
     const prefix = url.pathname.split("/").pop().replace(/\.json$/, "");
     const set = loadSet(prefix);
 
@@ -65,8 +147,13 @@ module.exports = {
   addSet: (set) => customSets.set(set.prefix, set),
   reset: () => {
     state.calls.length = 0;
+    state.aborted.length = 0;
     state.failStatus = undefined;
+    state.failTimes = undefined;
+    state.failures = 0;
     state.delayMs = 0;
+    state.hang = false;
+    state.stallBody = false;
     customSets.clear();
   },
 };

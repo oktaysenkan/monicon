@@ -1,5 +1,5 @@
 import { pascalCase } from "change-case-all";
-import { Icon } from "../types";
+import type { Icon } from "../../domain/icon";
 
 export type ComponentNameOptions = {
     prefix?: ((icon: Icon) => string | undefined) | string;

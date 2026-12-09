@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getParser } from "../src/utils/parser";
+import { getParser } from "./parser";
 
 describe("getParser", () => {
   it("returns the same parser on every call", () => {

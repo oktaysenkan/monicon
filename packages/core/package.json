@@ -1,6 +1,9 @@
 {
   "name": "@monicon/core",
   "version": "2.1.1",
+  "engines": {
+    "node": ">=22.19"
+  },
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -9,16 +12,36 @@
   ],
   "exports": {
     ".": {
-      "require": "./dist/index.cjs",
-      "import": "./dist/index.mjs",
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.mjs"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.cjs"
+      }
     },
-    "./*": {
-      "require": "./dist/*/index.cjs",
-      "import": "./dist/*/index.mjs",
-      "types": "./dist/*/index.d.ts"
-    }
+    "./plugins": {
+      "import": {
+        "types": "./dist/plugins/index.d.mts",
+        "default": "./dist/plugins/index.mjs"
+      },
+      "require": {
+        "types": "./dist/plugins/index.d.ts",
+        "default": "./dist/plugins/index.cjs"
+      }
+    },
+    "./loaders": {
+      "import": {
+        "types": "./dist/loaders/index.d.mts",
+        "default": "./dist/loaders/index.mjs"
+      },
+      "require": {
+        "types": "./dist/loaders/index.d.ts",
+        "default": "./dist/loaders/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
   },
   "typesVersions": {
     "*": {
@@ -35,10 +58,12 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "clean": "rm -rf dist",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint src"
   },
   "devDependencies": {
     "@builder.io/qwik": "^1.9.1",
+    "@effect/platform-node": "4.2.1",
     "@iconify/json": "^2.2.251",
     "@iconify/types": "^2.0.0",
     "@monicon/test-utils": "*",
@@ -47,11 +72,14 @@
     "@types/lodash": "^4.17.14",
     "@types/pascalcase": "^1.0.3",
     "@types/react": "^19.2.8",
-    "better-result": "^3.0.1",
+    "effect": "4.2.1",
+    "eslint": "^9.39.0",
+    "eslint-plugin-boundaries": "^7.4.5",
     "memfs": "^4.6.0",
     "svelte": "^5.0.0",
     "tsup": "^8.0.1",
     "typescript": "^5.3.3",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^2.1.8",
     "vue": "^3.5.10"
   },

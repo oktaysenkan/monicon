@@ -1,6 +1,6 @@
-import { Result } from "better-result";
+import { Result } from "effect";
 import { Loader, LoaderResult } from "./types";
-import { isValidSvg } from "./utils";
+import { isValidSvg, tryPromise } from "./utils";
 
 export type JSONCollectionLoaderOptions =
   | string
@@ -10,42 +10,41 @@ export type JSONCollectionLoaderOptions =
     };
 
 export const loadJSONCollection: Loader<JSONCollectionLoaderOptions> =
-  (input) => async () => {
+  (input) =>
+  async ({ fetch, logger }) => {
     const url = typeof input === "string" ? input : input.url;
 
     const options = typeof input === "string" ? undefined : input.options;
 
-    const response = await Result.tryPromise(() => fetch(url, options));
+    const request = await tryPromise(() => fetch(url, options));
 
-    if (response.isErr()) {
-      console.warn(`[Monicon] Request to "${url}" failed.`);
+    if (Result.isFailure(request)) {
+      logger.warn(`Request to "${url}" failed.`);
       return {};
     }
 
-    if (!response.value.ok) {
-      console.warn(
-        `[Monicon] Request to "${url}" failed with status ${response.value.status}.`
-      );
+    const response = request.success;
+
+    if (!response.ok) {
+      logger.warn(`Request to "${url}" failed with status ${response.status}.`);
       return {};
     }
 
-    const content = await Result.tryPromise<LoaderResult>(() =>
-      response.value.json()
-    );
+    const parsed = await tryPromise((): Promise<LoaderResult> => response.json());
 
-    if (content.isErr()) {
-      console.warn(`[Monicon] Unable to parse response from "${url}".`);
+    if (Result.isFailure(parsed)) {
+      logger.warn(`Unable to parse response from "${url}".`);
       return {};
     }
 
-    Object.entries(content.value).forEach(([key, value]) => {
+    const content = parsed.success;
+
+    Object.entries(content).forEach(([key, value]) => {
       if (!isValidSvg(value)) {
-        console.warn(
-          `[Monicon] The response from "${url}" is not a valid SVG.`
-        );
-        delete content.value[key];
+        logger.warn(`The response from "${url}" is not a valid SVG.`);
+        delete content[key];
       }
     });
 
-    return content.value satisfies LoaderResult;
+    return content satisfies LoaderResult;
   };

@@ -1,9 +1,10 @@
 import path from "path";
 import slugify from "slugify";
 import type { Icon } from "../../types";
-import {
+import type {
   MoniconPlugin,
   MoniconPluginFile,
+  MoniconPluginGenerateContext,
   MoniconPluginInstance,
 } from "../types";
 
@@ -74,55 +75,50 @@ const getOutputPath = (icon: Icon, options: GenericPluginOptions) => {
 };
 
 /**
- * Generate icon files
+ * Generate icon files. An icon without content is skipped with a warning; a content function that
+ * throws fails the generation.
  * @param icons - The icons to generate
- * @param outputPath - The path to output the icons to
+ * @param options - The options for the plugin
  */
-const generateIconFiles = async (icons: Icon[], options: GenericPluginOptions) => {
-  const results = await Promise.allSettled(icons.map(async (icon) => {
-    const fileName = getFileName(icon, options);
+const generateIconFiles = async (
+  icons: Icon[],
+  options: GenericPluginOptions,
+  context: MoniconPluginGenerateContext
+) => {
+  const files = await Promise.all(
+    icons.map(async (icon) => {
+      const fileName = getFileName(icon, options);
 
-    if (!fileName) return;
+      if (!fileName) return;
 
-    const outputPath = getOutputPath(icon, options);
+      const outputPath = getOutputPath(icon, options);
 
-    if (!outputPath) return;
+      if (!outputPath) return;
 
-    const content =
-      typeof options?.content === "function"
-        ? (await options?.content(icon)) ?? ""
-        : options?.content;
+      const content =
+        typeof options?.content === "function"
+          ? ((await options?.content(icon)) ?? "")
+          : options?.content;
 
-    if (!content) {
-      console.warn(
-        `[Monicon] - No content found for icon "${icon.name}" in "${options?.name}" plugin`
-      );
-      return;
-    }
+      if (!content) {
+        context.logger.warn(
+          `No content found for icon "${icon.name}" in "${options?.name}" plugin`
+        );
+        return;
+      }
 
-    const filePath = path.join(outputPath, fileName);
+      const filePath = path.join(outputPath, fileName);
 
-    const file: MoniconPluginFile = {
-      path: path.resolve(filePath),
-      content: content,
-    };
+      const file: MoniconPluginFile = {
+        path: path.resolve(filePath),
+        content: content,
+      };
 
-    return file;
-  }));
+      return file;
+    })
+  );
 
-  const rejected = results.filter((result) => result.status === "rejected") as PromiseRejectedResult[];
-
-  if (rejected.length > 0) {
-    console.warn(
-      `[Monicon] - Failed to generate ${rejected.length} icons for "${options?.name}" plugin: ${rejected.map((result) => result.reason).join(", ")}`
-    );
-  }
-
-  const files = results.filter((result) => result.status === "fulfilled") as PromiseFulfilledResult<MoniconPluginFile | undefined>[];
-
-  return files
-    .map((result) => result.value)
-    .filter((file): file is MoniconPluginFile => !!file);
+  return files.filter((file): file is MoniconPluginFile => !!file);
 };
 
 /**
@@ -133,8 +129,8 @@ export const generic: MoniconPlugin<GenericPluginOptions> =
   (options) => (payload) => {
     return {
       name: options?.name ?? "monicon-generic-plugin",
-      async generate() {
-        return generateIconFiles(payload.icons, this);
+      async generate(context) {
+        return generateIconFiles(payload.icons, this, context);
       },
       ...options,
     };
