@@ -1,6 +1,6 @@
 import type { IconifyJSON } from "@iconify/types";
+import { describe, expect, it, vi } from "@effect/vitest";
 import { Effect, Layer } from "effect";
-import { describe, expect, it, vi } from "vitest";
 import { IconSetFetchError } from "../../domain/errors/icon-set-fetch-error";
 import { IconSets } from "../ports/icon-sets";
 import type { LoaderFunction } from "../ports/loader";
@@ -31,9 +31,7 @@ const setup = (sets: Record<string, string[]> = {}) => {
   );
 
   const collect = (input: Partial<CollectIconsInput>) =>
-    Effect.runPromise(
-      collectIcons({ icons: [], collections: [], loaders: {}, ...input }).pipe(Effect.provide(services))
-    );
+    collectIcons({ icons: [], collections: [], loaders: {}, ...input }).pipe(Effect.provide(services));
 
   return { fetchIconSet, fetchCollection, collect };
 };
@@ -41,116 +39,138 @@ const setup = (sets: Record<string, string[]> = {}) => {
 const names = (result: { icons: { name: string }[] }) => result.icons.map((icon) => icon.name);
 
 describe("collect icons", () => {
-  it("returns the icons found by name, one request per prefix", async () => {
-    const { collect, fetchIconSet } = setup({ mdi: ["home", "account"], lucide: ["heart"] });
+  it.effect("returns the icons found by name, one request per prefix", () =>
+    Effect.gen(function* () {
+      const { collect, fetchIconSet } = setup({ mdi: ["home", "account"], lucide: ["heart"] });
 
-    const result = await collect({ icons: ["mdi:home", "lucide:heart", "mdi:account"] });
+      const result = yield* collect({ icons: ["mdi:home", "lucide:heart", "mdi:account"] });
 
-    expect(names(result)).toEqual(["mdi:home", "mdi:account", "lucide:heart"]);
-    expect(result.issues).toEqual([]);
-    expect(fetchIconSet.mock.calls).toEqual([
-      ["mdi", ["home", "account"]],
-      ["lucide", ["heart"]],
-    ]);
-  });
+      expect(names(result)).toEqual(["mdi:home", "mdi:account", "lucide:heart"]);
+      expect(result.issues).toEqual([]);
+      expect(fetchIconSet.mock.calls).toEqual([
+        ["mdi", ["home", "account"]],
+        ["lucide", ["heart"]],
+      ]);
+    })
+  );
 
-  it("returns an IconNotFound issue for an unknown icon", async () => {
-    const { collect } = setup({ mdi: ["home"] });
+  it.effect("returns an IconNotFound issue for an unknown icon", () =>
+    Effect.gen(function* () {
+      const { collect } = setup({ mdi: ["home"] });
 
-    const result = await collect({ icons: ["mdi:home", "mdi:missing"] });
+      const result = yield* collect({ icons: ["mdi:home", "mdi:missing"] });
 
-    expect(names(result)).toEqual(["mdi:home"]);
-    expect(result.issues).toEqual([{ _tag: "IconNotFound", icon: "mdi:missing" }]);
-  });
+      expect(names(result)).toEqual(["mdi:home"]);
+      expect(result.issues).toEqual([{ _tag: "IconNotFound", icon: "mdi:missing" }]);
+    })
+  );
 
-  it("returns an UnknownCollection issue for an unknown prefix in icons and collections", async () => {
-    const { collect } = setup({ mdi: ["home"] });
+  it.effect("returns an UnknownCollection issue for an unknown prefix in icons and collections", () =>
+    Effect.gen(function* () {
+      const { collect } = setup({ mdi: ["home"] });
 
-    const result = await collect({ icons: ["mdii:home", "mdii:account", "mdi:home"], collections: ["nope"] });
+      const result = yield* collect({ icons: ["mdii:home", "mdii:account", "mdi:home"], collections: ["nope"] });
 
-    expect(names(result)).toEqual(["mdi:home"]);
-    expect(result.issues).toEqual([
-      { _tag: "UnknownCollection", source: "icons", prefix: "mdii", icons: ["mdii:home", "mdii:account"] },
-      { _tag: "UnknownCollection", source: "collections", prefix: "nope", icons: [] },
-    ]);
-  });
+      expect(names(result)).toEqual(["mdi:home"]);
+      expect(result.issues).toEqual([
+        { _tag: "UnknownCollection", source: "icons", prefix: "mdii", icons: ["mdii:home", "mdii:account"] },
+        { _tag: "UnknownCollection", source: "collections", prefix: "nope", icons: [] },
+      ]);
+    })
+  );
 
-  it("deduplicates names and prefixes, later sources winning", async () => {
-    const { collect, fetchIconSet, fetchCollection } = setup({ mdi: ["home", "account"] });
+  it.effect("deduplicates names and prefixes, later sources winning", () =>
+    Effect.gen(function* () {
+      const { collect, fetchIconSet, fetchCollection } = setup({ mdi: ["home", "account"] });
 
-    const result = await collect({
-      icons: ["mdi:home", "mdi:home"],
-      collections: ["mdi", "mdi"],
-      loaders: { mdi: () => ({ home: svg("loader-home") }) },
-    });
+      const result = yield* collect({
+        icons: ["mdi:home", "mdi:home"],
+        collections: ["mdi", "mdi"],
+        loaders: { mdi: () => ({ home: svg("loader-home") }) },
+      });
 
-    expect(names(result)).toEqual(["mdi:home", "mdi:account"]);
-    expect(result.icons[0].body).toContain("mdi-home");
-    expect(fetchIconSet.mock.calls).toEqual([["mdi", ["home"]]]);
-    expect(fetchCollection).toHaveBeenCalledTimes(1);
-  });
+      expect(names(result)).toEqual(["mdi:home", "mdi:account"]);
+      expect(result.icons[0].body).toContain("mdi-home");
+      expect(fetchIconSet.mock.calls).toEqual([["mdi", ["home"]]]);
+      expect(fetchCollection).toHaveBeenCalledTimes(1);
+    })
+  );
 
-  it("lets a loader win over an icon fetched by name", async () => {
-    const { collect } = setup({ mdi: ["home"] });
+  it.effect("lets a loader win over an icon fetched by name", () =>
+    Effect.gen(function* () {
+      const { collect } = setup({ mdi: ["home"] });
 
-    const result = await collect({
-      icons: ["mdi:home"],
-      loaders: { mdi: () => ({ home: svg("loader-home") }) },
-    });
+      const result = yield* collect({
+        icons: ["mdi:home"],
+        loaders: { mdi: () => ({ home: svg("loader-home") }) },
+      });
 
-    expect(result.icons[0].body).toContain("loader-home");
-  });
+      expect(result.icons[0].body).toContain("loader-home");
+    })
+  );
 
-  it("validates loader SVGs and returns an InvalidSvg issue for the broken ones", async () => {
-    const { collect } = setup();
-    const loader: LoaderFunction = vi.fn(async () => ({ ok: svg("ok"), broken: "not an svg" }));
+  it.effect("validates loader SVGs and returns an InvalidSvg issue for the broken ones", () =>
+    Effect.gen(function* () {
+      const { collect } = setup();
+      const loader: LoaderFunction = vi.fn(async () => ({ ok: svg("ok"), broken: "not an svg" }));
 
-    const result = await collect({ loaders: { local: loader } });
+      const result = yield* collect({ loaders: { local: loader } });
 
-    expect(names(result)).toEqual(["local:ok"]);
-    expect(result.issues).toEqual([{ _tag: "InvalidSvg", loader: "local", icon: "local:broken" }]);
-    expect(loader).toHaveBeenCalledWith({ fetch: loaderFetch, logger: expect.any(Object) });
-  });
+      expect(names(result)).toEqual(["local:ok"]);
+      expect(result.issues).toEqual([{ _tag: "InvalidSvg", loader: "local", icon: "local:broken" }]);
+      expect(loader).toHaveBeenCalledWith({ fetch: loaderFetch, logger: expect.any(Object) });
+    })
+  );
 
-  it("fails with LoaderError when a loader throws", async () => {
-    const { collect } = setup();
-    const cause = new Error("no such directory");
+  it.effect("fails with LoaderError when a loader throws", () =>
+    Effect.gen(function* () {
+      const { collect } = setup();
+      const cause = new Error("no such directory");
 
-    const error = await collect({
-      loaders: {
-        local: () => {
-          throw cause;
-        },
-      },
-    }).catch((error: unknown) => error);
+      const error = yield* Effect.flip(
+        collect({
+          loaders: {
+            local: () => {
+              throw cause;
+            },
+          },
+        })
+      );
 
-    expect(error).toMatchObject({ _tag: "LoaderError", loader: "local", cause });
-    expect((error as Error).message).toBe('The "local" loader failed. Error: no such directory');
-  });
+      expect(error).toMatchObject({ _tag: "LoaderError", loader: "local", cause });
+      expect(error.message).toBe('The "local" loader failed. Error: no such directory');
+    })
+  );
 
-  it("fails with LoaderError when a loader returns something other than an object", async () => {
-    const { collect } = setup();
+  it.effect("fails with LoaderError when a loader returns something other than an object", () =>
+    Effect.gen(function* () {
+      const { collect } = setup();
 
-    const error = await collect({ loaders: { local: () => undefined as never } }).catch((error: unknown) => error);
+      const error = yield* Effect.flip(collect({ loaders: { local: () => undefined as never } }));
 
-    expect(error).toMatchObject({ _tag: "LoaderError", loader: "local" });
-  });
+      expect(error).toMatchObject({ _tag: "LoaderError", loader: "local" });
+    })
+  );
 
-  it("fails with the error of a failed request", async () => {
-    const { collect, fetchIconSet } = setup();
-    const failure = new IconSetFetchError({ url: "https://api.iconify.design/mdi.json", status: 502 });
-    fetchIconSet.mockReturnValue(Effect.fail(failure));
+  it.effect("fails with the error of a failed request", () =>
+    Effect.gen(function* () {
+      const { collect, fetchIconSet } = setup();
+      const failure = new IconSetFetchError({ url: "https://api.iconify.design/mdi.json", status: 502 });
+      fetchIconSet.mockReturnValue(Effect.fail(failure));
 
-    await expect(collect({ icons: ["mdi:home"] })).rejects.toBe(failure);
-  });
+      expect(yield* Effect.flip(collect({ icons: ["mdi:home"] }))).toBe(failure);
+    })
+  );
 
-  it("fails with InvalidIconNameError before fetching", async () => {
-    const { collect, fetchIconSet } = setup({ mdi: ["home"] });
+  it.effect("fails with InvalidIconNameError before fetching", () =>
+    Effect.gen(function* () {
+      const { collect, fetchIconSet } = setup({ mdi: ["home"] });
 
-    await expect(collect({ icons: ["mdi:home", "home"] })).rejects.toMatchObject({
-      _tag: "InvalidIconNameError",
-      input: "home",
-    });
-    expect(fetchIconSet).not.toHaveBeenCalled();
-  });
+      expect(yield* Effect.flip(collect({ icons: ["mdi:home", "home"] }))).toMatchObject({
+        _tag: "InvalidIconNameError",
+        input: "home",
+      });
+      expect(fetchIconSet).not.toHaveBeenCalled();
+    })
+  );
 });

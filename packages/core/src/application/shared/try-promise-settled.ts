@@ -1,13 +1,12 @@
 import { Effect } from "effect";
 
 /**
- * Run a Promise-returning function as an Effect that fails with what it throws or rejects with.
- *
- * When the Effect is interrupted, `signal` is aborted and the interruption waits for the Promise to
- * settle: a started plugin hook, loader or request is never left running behind a generation that
- * has already ended.
+ * `Effect.tryPromise` that, when interrupted, waits for the Promise to settle: `signal` is
+ * aborted, as `Effect.tryPromise` does, and the interruption ends only once the Promise has
+ * resolved or rejected. So a started plugin hook, loader or request is never left running behind a
+ * generation that has already ended. Fails with what the function throws or rejects with.
  */
-export const awaitPromise = <A>(
+export const tryPromiseSettled = <A>(
   evaluate: (signal: AbortSignal) => PromiseLike<A> | A
 ): Effect.Effect<A, unknown> =>
   Effect.callback<A, unknown>((resume) => {

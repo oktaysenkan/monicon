@@ -1,6 +1,6 @@
 import type { IconifyJSON } from "@iconify/types";
+import { describe, expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Layer, Logger, Path } from "effect";
-import { describe, expect, it } from "vitest";
 import { IconSets } from "../ports/icon-sets";
 import { LoaderFetch } from "../ports/loader-fetch";
 import type { MoniconPluginFile } from "../ports/plugin";
@@ -49,30 +49,32 @@ const setup = () => {
 };
 
 describe("generate", () => {
-  it("collects the icons, warns about the skipped ones, then writes the plugins' files", async () => {
-    const { run, written, warnings } = setup();
+  it.effect("collects the icons, warns about the skipped ones, then writes the plugins' files", () =>
+    Effect.gen(function* () {
+      const { run, written, warnings } = setup();
 
-    const generation = await Effect.runPromise(run());
+      const generation = yield* run();
 
-    expect(generation).toEqual({
-      files: [{ path: "mdi:home", content: "" }],
-      issues: [
-        { _tag: "IconNotFound", icon: "mdi:missing" },
-        { _tag: "UnknownCollection", source: "icons", prefix: "nope", icons: ["nope:x"] },
-      ],
-    });
-    expect(warnings).toEqual([
-      'Icon "mdi:missing" was not found, skipping it.',
-      'Unknown icon collection "nope", skipping "nope:x".',
-    ]);
-    expect(written).toEqual(generation.files);
-  });
+      expect(generation).toEqual({
+        files: [{ path: "mdi:home", content: "" }],
+        issues: [
+          { _tag: "IconNotFound", icon: "mdi:missing" },
+          { _tag: "UnknownCollection", source: "icons", prefix: "nope", icons: ["nope:x"] },
+        ],
+      });
+      expect(warnings).toEqual([
+        'Icon "mdi:missing" was not found, skipping it.',
+        'Unknown icon collection "nope", skipping "nope:x".',
+      ]);
+      expect(written).toEqual(generation.files);
+    })
+  );
 
-  it("warns about the issues even when a plugin then fails", async () => {
-    const { run, warnings, written } = setup();
+  it.effect("warns about the issues even when a plugin then fails", () =>
+    Effect.gen(function* () {
+      const { run, warnings, written } = setup();
 
-    const error = await Effect.runPromise(
-      Effect.flip(
+      const error = yield* Effect.flip(
         run({
           plugins: [
             () => ({
@@ -83,11 +85,11 @@ describe("generate", () => {
             }),
           ],
         })
-      )
-    );
+      );
 
-    expect(error).toMatchObject({ _tag: "PluginError", plugin: "broken", hook: "generate" });
-    expect(warnings).toHaveLength(2);
-    expect(written).toEqual([]);
-  });
+      expect(error).toMatchObject({ _tag: "PluginError", plugin: "broken", hook: "generate" });
+      expect(warnings).toHaveLength(2);
+      expect(written).toEqual([]);
+    })
+  );
 });

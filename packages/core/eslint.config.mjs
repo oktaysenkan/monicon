@@ -127,30 +127,6 @@ export default tseslint.config(
     },
   },
   {
-    files: ["src/loaders/**/*.ts"],
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          paths: [
-            {
-              name: "effect",
-              allowImportNames: ["Result"],
-              message:
-                "Loaders may use Effect's Result, but not the runtime; keep Effects in the engine.",
-            },
-          ],
-          patterns: [
-            {
-              group: ["effect/*"],
-              message: "Import Result from \"effect\".",
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
     files: ["src/**/*.test.ts"],
     rules: {
       "boundaries/dependencies": "off",

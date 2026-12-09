@@ -1,12 +1,15 @@
+import { Schema } from "effect";
 import { describeCause } from "./describe-cause";
-import { MoniconErrorClass } from "./monicon-error-class";
+import { printAsError } from "./print-as-error";
 
 /** Writing a generated file failed. */
-export class FileWriteError extends MoniconErrorClass("FileWriteError")<{
-  readonly path: string;
-  readonly cause: unknown;
-}> {
-  override get message() {
-    return `Unable to write "${this.path}". ${describeCause(this.cause)}`;
+export class FileWriteError extends Schema.TaggedError<FileWriteError>()("FileWriteError", {
+  path: Schema.String,
+  cause: Schema.Unknown,
+}) {
+  static {
+    printAsError(this);
   }
+
+  override message = `Unable to write "${this.path}". ${describeCause(this.cause)}`;
 }

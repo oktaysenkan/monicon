@@ -21,7 +21,7 @@ try {
 
   switch (error.name) {
     case "InvalidConfigError":
-      console.error(`Fix "${error.path}" in your config: it must be ${error.expected}.`);
+      console.error(`Fix "${error.path}" in your config. ${error.reason}.`);
       break;
     case "IconSetFetchError":
       console.error(`Iconify is unreachable (status ${error.status ?? "none"}).`);
@@ -39,7 +39,7 @@ try {
 | Name                      | Fields                        | When                                                                                                           |
 | ------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `InvalidIconNameError`    | `input`                       | An entry in `icons` isn't `prefix:name`.                                                                       |
-| `InvalidConfigError`      | `path`, `expected`            | A field of the merged configuration has the wrong type. `path` names the field, such as `network.retries`.     |
+| `InvalidConfigError`      | `path`, `reason`              | The configuration doesn't have the right shape. `path` is where, such as `network.retries` or `icons.1`, and `reason` what is wrong there, such as `Expected a positive number`. |
 | `ConfigFileNotFoundError` | none                          | `requireConfigFile` is set and no config file exists.                                                          |
 | `ConfigLoadError`         | `filepath`                    | The config file exists but can't be loaded, for example because of a syntax error.                            |
 | `IconSetFetchError`       | `url`, `status`               | A request to Iconify still fails after its retries. `status` is `null` for a network error or a timeout.      |
@@ -51,4 +51,4 @@ The names and fields are part of Monicon's public API: renaming one is a breakin
 
 ## In Watch Mode
 
-When a config change makes the next generation fail, the error is logged and the previously generated icons are kept. `bootstrap()` only rejects for the first generation.
+A failed generation is logged, the previously generated icons are kept, and Monicon keeps watching. `bootstrap()` rejects only when nothing would try the generation again; see [When a generation fails](/docs/installation/library#when-a-generation-fails).

@@ -7,7 +7,7 @@ import type {
   MoniconPluginFunction,
   MoniconPluginInstance,
 } from "../ports/plugin";
-import { awaitPromise } from "../shared/await-promise";
+import { tryPromiseSettled } from "../shared/try-promise-settled";
 import { contextLogger } from "../shared/context-logger";
 
 export type RunPluginsInput = {
@@ -26,15 +26,15 @@ const all = { concurrency: "unbounded" } as const;
  * does nothing; a throw or rejection, or a missing `generate`, becomes `PluginError`.
  */
 const callHook = <A>(plugin: MoniconPluginInstance, hook: PluginHookName, context: unknown) =>
-  awaitPromise(() => {
+  Effect.suspend(() => {
     const method = plugin[hook] as ((context: unknown) => A) | undefined;
 
-    if (!method && hook === "generate") throw new TypeError("The plugin has no generate hook.");
+    if (method) return tryPromiseSettled(() => method.call(plugin, context));
 
-    return method?.call(plugin, context);
-  }).pipe(
-    Effect.mapError((cause) => new PluginError({ plugin: plugin.name, hook, cause }))
-  );
+    return hook === "generate"
+      ? Effect.fail(new TypeError("The plugin has no generate hook."))
+      : Effect.succeed(undefined);
+  }).pipe(Effect.mapError((cause) => new PluginError({ plugin: plugin.name, hook, cause })));
 
 /** Write a generated file, creating its directory. */
 const writeFile = Effect.fn("writeFile")(function* (

@@ -24,7 +24,7 @@ Breaking changes:
 New:
 
 - Iconify requests retry transient failures and time out, configurable with the `network` option. Loaders receive a `fetch` with the same policy.
-- The config is validated, and a field of the wrong type is reported by name.
+- The config is validated: a value of the wrong type fails with `InvalidConfigError`, which says where it is (`icons.1`) and what is expected there.
 - A broken SVG from any loader is skipped with a warning instead of crashing the generation.
 - In watch mode, a config change cancels a generation that hasn't started writing files.
 - In watch mode, a failed generation, the first included, keeps the watch and the previous icons. It is tried again on the next config change, and on its own when a request to Iconify or a loader failed (after 5s, doubling up to a minute): a dev server started offline gets its icons once the network is back, in every bundler.

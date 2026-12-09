@@ -1,6 +1,5 @@
-/** The cause of an error as one line of text, for the messages of Monicon errors. */
-export const describeCause = (cause: unknown) => {
-  if (cause instanceof Error) return `${cause.name}: ${cause.message}`;
+import { Predicate } from "effect";
 
-  return String(cause);
-};
+/** The cause of an error as one line of text, for the messages of Monicon errors. */
+export const describeCause = (cause: unknown) =>
+  Predicate.isError(cause) ? `${cause.name}: ${cause.message}` : String(cause);

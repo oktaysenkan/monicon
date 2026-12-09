@@ -69,7 +69,7 @@ import { MoniconConfig } from "@monicon/core";
 | `logger`            | `MoniconLogger`                      | console   | Where Monicon's messages go, see [Logger](#logger)                                                |
 | `requireConfigFile` | `boolean`                            | `false`   | Fail with `ConfigFileNotFoundError` when no [config file](#config-file-formats) exists           |
 
-Monicon checks the merged configuration before generating. A field of the wrong type, such as `icons: "mdi:home"`, fails with an [`InvalidConfigError`](/docs/errors) that names the field and the type it expects.
+Monicon checks the configuration before generating. A value of the wrong type, such as `icons: "mdi:home"` or `icons: ["mdi:home", 1]`, fails with an [`InvalidConfigError`](/docs/errors) that says where it is (`icons`, `icons.1`) and what is expected there.
 
 ### Network
 

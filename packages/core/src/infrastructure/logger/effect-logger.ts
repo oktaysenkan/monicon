@@ -1,4 +1,4 @@
-import { Logger } from "effect";
+import { Array as Arr, Logger } from "effect";
 import type { MoniconLogger } from "../../application/ports/logger";
 
 const write =
@@ -20,7 +20,7 @@ export const consoleLogger: MoniconLogger = {
  */
 export const toEffectLogger = (logger: MoniconLogger) =>
   Logger.make(({ logLevel, message }) => {
-    const [text, error] = Array.isArray(message) ? message : [message];
+    const [text, error] = Arr.isArray(message) ? message : [message];
 
     const args: [string, ...unknown[]] = error === undefined ? [String(text)] : [String(text), error];
 

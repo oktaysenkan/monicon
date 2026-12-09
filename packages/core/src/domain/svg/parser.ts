@@ -1,11 +1,8 @@
 import { JSDOM } from "jsdom";
-import * as _ from "radashi";
+
+let parser: DOMParser | undefined;
 
 /**
- * Share one DOMParser, a JSDOM instance per icon is slow and memory hungry
+ * Share one DOMParser, created on first use: a JSDOM instance per icon is slow and memory hungry
  */
-export const getParser = _.once(() => {
-  const { window } = new JSDOM();
-
-  return new window.DOMParser();
-});
+export const getParser = () => (parser ??= new new JSDOM().window.DOMParser());

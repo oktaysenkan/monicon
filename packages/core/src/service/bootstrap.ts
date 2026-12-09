@@ -21,17 +21,16 @@ const runtime = ManagedRuntime.make(MoniconLive);
  * Start Monicon in a scope of its own, which stays open while it watches. On failure the scope is
  * closed at once.
  */
-const start = (options: MoniconConfig | undefined) =>
-  Effect.gen(function* () {
-    const scope = yield* Scope.make();
+const start = Effect.fnUntraced(function* (options: MoniconConfig | undefined) {
+  const scope = yield* Scope.make();
 
-    yield* Monicon.use((monicon) => monicon.start(options)).pipe(
-      Scope.provide(scope),
-      Effect.onError(() => Scope.close(scope, Exit.void))
-    );
+  yield* Monicon.use((monicon) => monicon.start(options)).pipe(
+    Scope.provide(scope),
+    Effect.onError(() => Scope.close(scope, Exit.void))
+  );
 
-    return scope;
-  });
+  return scope;
+});
 
 /**
  * Bootstrap the icon generator: generate the icons once and, in watch mode, again on every change

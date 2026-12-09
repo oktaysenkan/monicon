@@ -1,5 +1,5 @@
+import { describe, expect, it, vi } from "@effect/vitest";
 import { Effect, Fiber } from "effect";
-import { describe, expect, it, vi } from "vitest";
 import { fetchWithPolicy } from "./loader-fetch";
 import { isRetryableStatus } from "./network-policy";
 import { RequestFailure } from "./request-failures";
@@ -20,103 +20,124 @@ const fetchAnswering = (...answers: Array<number | Error>) => {
 };
 
 const run = (fetchFn: typeof fetch, init?: RequestInit, overrides: Partial<typeof policy> = {}) =>
-  Effect.runPromise(
-    fetchWithPolicy(fetchFn, "https://example.test/x", init, { ...policy, ...overrides })
-  );
+  fetchWithPolicy(fetchFn, "https://example.test/x", init, { ...policy, ...overrides });
+
+/** Wait, in real time, until `assertion` passes */
+const eventually = (assertion: () => void) => Effect.promise(() => vi.waitFor(assertion));
 
 describe("fetchWithPolicy", () => {
-  it.each([500, 502, 503, 429])("retries a %i", async (status) => {
-    const fetchFn = fetchAnswering(status, 200);
+  it.live.each([500, 502, 503, 429])("retries a %i", (status) =>
+    Effect.gen(function* () {
+      const fetchFn = fetchAnswering(status, 200);
 
-    expect((await run(fetchFn)).status).toBe(200);
-    expect(fetchFn).toHaveBeenCalledTimes(2);
-  });
+      expect((yield* run(fetchFn)).status).toBe(200);
+      expect(fetchFn).toHaveBeenCalledTimes(2);
+    })
+  );
 
-  it.each([400, 401, 403, 404])("doesn't retry a %i", async (status) => {
-    const fetchFn = fetchAnswering(status, 200);
+  it.live.each([400, 401, 403, 404])("doesn't retry a %i", (status) =>
+    Effect.gen(function* () {
+      const fetchFn = fetchAnswering(status, 200);
 
-    expect((await run(fetchFn)).status).toBe(status);
-    expect(fetchFn).toHaveBeenCalledTimes(1);
-  });
+      expect((yield* run(fetchFn)).status).toBe(status);
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+    })
+  );
 
-  it("retries a network error", async () => {
-    const fetchFn = fetchAnswering(new TypeError("fetch failed"), 200);
+  it.live("retries a network error", () =>
+    Effect.gen(function* () {
+      const fetchFn = fetchAnswering(new TypeError("fetch failed"), 200);
 
-    expect((await run(fetchFn)).status).toBe(200);
-  });
+      expect((yield* run(fetchFn)).status).toBe(200);
+    })
+  );
 
-  it("makes at most retries + 1 attempts when statuses and network errors mix", async () => {
-    const fetchFn = fetchAnswering(503, new TypeError("fetch failed"));
+  it.live("makes at most retries + 1 attempts when statuses and network errors mix", () =>
+    Effect.gen(function* () {
+      const fetchFn = fetchAnswering(503, new TypeError("fetch failed"));
 
-    await expect(run(fetchFn)).rejects.toBeInstanceOf(RequestFailure);
-    expect(fetchFn).toHaveBeenCalledTimes(3);
-  });
+      expect(yield* Effect.flip(run(fetchFn))).toBeInstanceOf(RequestFailure);
+      expect(fetchFn).toHaveBeenCalledTimes(3);
+    })
+  );
 
-  it("returns the last retryable response once the retries are spent", async () => {
-    const fetchFn = fetchAnswering(503);
+  it.live("returns the last retryable response once the retries are spent", () =>
+    Effect.gen(function* () {
+      const fetchFn = fetchAnswering(503);
 
-    expect((await run(fetchFn)).status).toBe(503);
-    expect(fetchFn).toHaveBeenCalledTimes(3);
-  });
+      expect((yield* run(fetchFn)).status).toBe(503);
+      expect(fetchFn).toHaveBeenCalledTimes(3);
+    })
+  );
 
-  it("fails with the last network error once the retries are spent", async () => {
-    const cause = new TypeError("fetch failed");
+  it.live("fails with the last network error once the retries are spent", () =>
+    Effect.gen(function* () {
+      const cause = new TypeError("fetch failed");
 
-    await expect(run(fetchAnswering(cause))).rejects.toEqual(new RequestFailure({ cause }));
-  });
+      expect(yield* Effect.flip(run(fetchAnswering(cause)))).toEqual(new RequestFailure({ cause }));
+    })
+  );
 
-  it("doesn't retry with retries: 0", async () => {
-    const fetchFn = fetchAnswering(502, 200);
+  it.live("doesn't retry with retries: 0", () =>
+    Effect.gen(function* () {
+      const fetchFn = fetchAnswering(502, 200);
 
-    expect((await run(fetchFn, undefined, { retries: 0 })).status).toBe(502);
-    expect(fetchFn).toHaveBeenCalledTimes(1);
-  });
+      expect((yield* run(fetchFn, undefined, { retries: 0 })).status).toBe(502);
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+    })
+  );
 
-  it("times out an attempt and aborts its request", async () => {
-    const signals: AbortSignal[] = [];
-    const fetchFn = vi.fn(
-      (_input: unknown, init?: RequestInit) =>
-        new Promise<Response>((_resolve, reject) => {
-          signals.push(init!.signal!);
-          init!.signal!.addEventListener("abort", () => reject(new Error("aborted")));
-        })
-    );
+  it.live("times out an attempt and aborts its request", () =>
+    Effect.gen(function* () {
+      const signals: AbortSignal[] = [];
+      const fetchFn = vi.fn(
+        (_input: unknown, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            signals.push(init!.signal!);
+            init!.signal!.addEventListener("abort", () => reject(new Error("aborted")));
+          })
+      );
 
-    const failure = await run(fetchFn as typeof fetch, undefined, { timeout: 20 }).catch((error) => error);
+      const failure = yield* Effect.flip(run(fetchFn as typeof fetch, undefined, { timeout: 20 }));
 
-    expect(failure.cause).toMatchObject({ name: "TimeoutError" });
-    expect(fetchFn).toHaveBeenCalledTimes(3);
-    expect(signals.every((signal) => signal.aborted)).toBe(true);
-  });
+      expect(failure.cause).toMatchObject({ name: "TimeoutError" });
+      expect(fetchFn).toHaveBeenCalledTimes(3);
+      expect(signals.every((signal) => signal.aborted)).toBe(true);
+    })
+  );
 
-  it("doesn't retry a request aborted through the caller's signal", async () => {
-    const controller = new AbortController();
-    const fetchFn = vi.fn(async () => {
-      controller.abort();
-      throw new Error("aborted");
-    });
+  it.live("doesn't retry a request aborted through the caller's signal", () =>
+    Effect.gen(function* () {
+      const controller = new AbortController();
+      const fetchFn = vi.fn(async () => {
+        controller.abort();
+        throw new Error("aborted");
+      });
 
-    await expect(run(fetchFn, { signal: controller.signal })).rejects.toBeInstanceOf(RequestFailure);
-    expect(fetchFn).toHaveBeenCalledTimes(1);
-  });
+      expect(yield* Effect.flip(run(fetchFn, { signal: controller.signal }))).toBeInstanceOf(RequestFailure);
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+    })
+  );
 
-  it("aborts the request in flight when interrupted", async () => {
-    let signal: AbortSignal | undefined;
-    const fetchFn = vi.fn(
-      (_input: unknown, init?: RequestInit) =>
-        new Promise<Response>((_resolve, reject) => {
-          signal = init!.signal!;
-          signal.addEventListener("abort", () => reject(new Error("aborted")));
-        })
-    );
+  it.live("aborts the request in flight when interrupted", () =>
+    Effect.gen(function* () {
+      let signal: AbortSignal | undefined;
+      const fetchFn = vi.fn(
+        (_input: unknown, init?: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            signal = init!.signal!;
+            signal.addEventListener("abort", () => reject(new Error("aborted")));
+          })
+      );
 
-    const fiber = Effect.runFork(fetchWithPolicy(fetchFn as typeof fetch, "https://example.test/x", undefined, policy));
-    await vi.waitFor(() => expect(signal).toBeDefined());
-    await Effect.runPromise(Fiber.interrupt(fiber));
+      const fiber = yield* Effect.forkChild(run(fetchFn as typeof fetch));
+      yield* eventually(() => expect(signal).toBeDefined());
+      yield* Fiber.interrupt(fiber);
 
-    expect(signal!.aborted).toBe(true);
-    expect(fetchFn).toHaveBeenCalledTimes(1);
-  });
+      expect(signal!.aborted).toBe(true);
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+    })
+  );
 });
 
 describe("isRetryableStatus", () => {

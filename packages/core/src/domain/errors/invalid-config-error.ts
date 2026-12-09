@@ -1,11 +1,17 @@
-import { MoniconErrorClass } from "./monicon-error-class";
+import { Schema } from "effect";
+import { printAsError } from "./print-as-error";
 
-/** A field of the merged config has the wrong type. `path` names the field, such as "network.retries". */
-export class InvalidConfigError extends MoniconErrorClass("InvalidConfigError")<{
-  readonly path: string;
-  readonly expected: string;
-}> {
-  override get message() {
-    return `Invalid config: "${this.path}" must be ${this.expected}.`;
+/**
+ * The merged config doesn't have the right shape. `path` is where, such as "network.retries" or
+ * "icons.1" (empty for the config itself), and `reason` what is wrong there.
+ */
+export class InvalidConfigError extends Schema.TaggedError<InvalidConfigError>()("InvalidConfigError", {
+  path: Schema.String,
+  reason: Schema.String,
+}) {
+  static {
+    printAsError(this);
   }
+
+  override message = this.path ? `Invalid config at "${this.path}": ${this.reason}.` : `Invalid config: ${this.reason}.`;
 }

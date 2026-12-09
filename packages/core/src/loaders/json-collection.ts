@@ -1,6 +1,6 @@
-import { Result } from "effect";
-import { Loader, LoaderResult } from "./types";
-import { isValidSvg, tryPromise } from "./utils";
+import { Effect, Predicate, Record, Result, Schema } from "effect";
+import type { Loader } from "./types";
+import { isValidSvg, readBody, request, Skipped } from "./utils";
 
 export type JSONCollectionLoaderOptions =
   | string
@@ -9,42 +9,35 @@ export type JSONCollectionLoaderOptions =
       options?: RequestInit;
     };
 
+const Collection = Schema.Record(Schema.String, Schema.Unknown);
+
 export const loadJSONCollection: Loader<JSONCollectionLoaderOptions> =
   (input) =>
-  async ({ fetch, logger }) => {
-    const url = typeof input === "string" ? input : input.url;
+  ({ fetch, logger }) => {
+    const { url, options } = Predicate.isString(input) ? { url: input, options: undefined } : input;
 
-    const options = typeof input === "string" ? undefined : input.options;
+    return Effect.runPromise(
+      Effect.gen(function* () {
+        const response = yield* request(fetch, url, options);
+        const collection = yield* readBody(url, () => response.json()).pipe(
+          Effect.flatMap(Schema.decodeUnknownEffect(Collection)),
+          Effect.mapError(() => new Skipped({ message: `Unable to parse response from "${url}".` }))
+        );
 
-    const request = await tryPromise(() => fetch(url, options));
+        const [svgs, invalid] = Record.partition(collection, (svg) =>
+          Predicate.isString(svg) && isValidSvg(svg) ? Result.succeed(svg) : Result.fail(svg)
+        );
 
-    if (Result.isFailure(request)) {
-      logger.warn(`Request to "${url}" failed.`);
-      return {};
-    }
+        Record.keys(invalid).forEach(() => logger.warn(`The response from "${url}" is not a valid SVG.`));
 
-    const response = request.success;
-
-    if (!response.ok) {
-      logger.warn(`Request to "${url}" failed with status ${response.status}.`);
-      return {};
-    }
-
-    const parsed = await tryPromise((): Promise<LoaderResult> => response.json());
-
-    if (Result.isFailure(parsed)) {
-      logger.warn(`Unable to parse response from "${url}".`);
-      return {};
-    }
-
-    const content = parsed.success;
-
-    Object.entries(content).forEach(([key, value]) => {
-      if (!isValidSvg(value)) {
-        logger.warn(`The response from "${url}" is not a valid SVG.`);
-        delete content[key];
-      }
-    });
-
-    return content satisfies LoaderResult;
+        return svgs;
+      }).pipe(
+        Effect.catchTag("Skipped", ({ message }) =>
+          Effect.sync(() => {
+            logger.warn(message);
+            return {};
+          })
+        )
+      )
+    );
   };

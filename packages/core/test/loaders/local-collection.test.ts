@@ -38,6 +38,10 @@ describe("loadLocalCollection", () => {
     expect(Object.keys(await loadLocalCollection("icons [v2]")(context))).toEqual(["heart"]);
   });
 
+  it("rejects without a directory", async () => {
+    await expect(loadLocalCollection({ directory: "" })(context)).rejects.toThrow("directory is required");
+  });
+
   it("accepts an absolute directory path", async () => {
     vol.fromJSON({ "icons/ui/button.svg": icon }, process.cwd());
 

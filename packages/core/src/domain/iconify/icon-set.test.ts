@@ -1,5 +1,5 @@
 import type { IconifyJSON } from "@iconify/types";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { chunkStrings, iconFromIconSet, iconsFromCollection, mergeIconSets } from "./icon-set";
 
 const fixture: IconifyJSON = {

@@ -65,7 +65,7 @@ When the config file changes while a generation is still downloading icons, that
 
 ### Config validation
 
-A config field of the wrong type fails with an `InvalidConfigError` that names the field, instead of a `TypeError` from deep inside Monicon.
+A config value of the wrong type fails with an `InvalidConfigError` that says where it is, such as `icons.1`, and what is expected there, instead of a `TypeError` from deep inside Monicon.
 
 ### Custom logger
 

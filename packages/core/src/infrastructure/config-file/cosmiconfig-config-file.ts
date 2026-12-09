@@ -1,22 +1,16 @@
 import { cosmiconfig, defaultLoaders, type Loader } from "cosmiconfig";
 import { loadJsSync } from "cosmiconfig/dist/loaders.js";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Predicate } from "effect";
 import { createJiti } from "jiti";
 import { pathToFileURL } from "url";
 import { ConfigFile } from "../../application/ports/config-file";
 import { ConfigLoadError } from "../../domain/errors/config-load-error";
 
-const isEsmOnlyError = (error: unknown) => {
-  const code = (error as { code?: string })?.code;
-  const message = String((error as Error)?.message ?? "");
-
-  return (
-    code === "ERR_REQUIRE_ESM" ||
-    code === "ERR_REQUIRE_ASYNC_MODULE" ||
-    (error instanceof SyntaxError &&
-      /Cannot use import statement outside a module|Unexpected token 'export'/.test(message))
-  );
-};
+const isEsmOnlyError = (error: unknown) =>
+  (Predicate.hasProperty(error, "code") &&
+    (error.code === "ERR_REQUIRE_ESM" || error.code === "ERR_REQUIRE_ASYNC_MODULE")) ||
+  (error instanceof SyntaxError &&
+    /Cannot use import statement outside a module|Unexpected token 'export'/.test(error.message));
 
 /**
  * Node's own `import()`, also in the CommonJS build: esbuild leaves an import of a computed
@@ -113,9 +107,9 @@ const explorer = cosmiconfig("monicon", {
   ),
 });
 
-const toConfigFile = (result: { filepath: string; config?: any }) => ({
-  filepath: result.filepath,
-  config: result.config?.default || result.config,
+const toConfigFile = ({ filepath, config }: { filepath: string; config?: unknown }) => ({
+  filepath,
+  config: (Predicate.hasProperty(config, "default") && config.default) || config,
 });
 
 const toConfigLoadError = (fallbackPath: string) => (error: unknown) =>

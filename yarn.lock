@@ -22860,11 +22860,6 @@ queue@6.0.2:
   dependencies:
     inherits "~2.0.3"
 
-radashi@^12.7.1:
-  version "12.7.1"
-  resolved "https://registry.yarnpkg.com/radashi/-/radashi-12.7.1.tgz#f57ae58b9d8a2bba3efebbd733580ca456daa429"
-  integrity sha512-rwxcGY3oKMQJ+ojhS4MlxyVWqdXPVJSxg3ZjXDYYz26DYRuAAs+7XBM406/GYzPEBbjSJqdKfHDpBRfjWn34RQ==
-
 radix3@^1.1.2:
   version "1.1.2"
   resolved "https://registry.npmjs.org/radix3/-/radix3-1.1.2.tgz"

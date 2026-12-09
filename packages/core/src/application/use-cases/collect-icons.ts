@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Array as Arr, Effect, Predicate, Record, Schema } from "effect";
 import type { IconSetFetchError } from "../../domain/errors/icon-set-fetch-error";
 import type { InvalidIconNameError } from "../../domain/errors/invalid-icon-name-error";
 import { LoaderError } from "../../domain/errors/loader-error";
@@ -10,7 +10,7 @@ import { parseIconName } from "../../domain/value-objects/icon-name";
 import { IconSets } from "../ports/icon-sets";
 import type { LoaderFunction } from "../ports/loader";
 import { LoaderFetch } from "../ports/loader-fetch";
-import { awaitPromise } from "../shared/await-promise";
+import { tryPromiseSettled } from "../shared/try-promise-settled";
 import { contextLogger } from "../shared/context-logger";
 
 export type CollectIconsInput = {
@@ -30,25 +30,26 @@ export type CollectIconsError = InvalidIconNameError | IconSetFetchError | Loade
 
 type SourceResult = { icons: Icon[]; issues: Issue[] };
 
+/**
+ * What a loader returns: an object of SVGs by icon name. The SVGs themselves are checked one by
+ * one, and one that isn't a valid SVG, or not a string, is skipped with a warning.
+ */
+const LoaderResult = Schema.Record(Schema.String, Schema.Unknown).annotate({
+  expected: "an object of SVGs by icon name",
+});
+
+const decodeLoaderResult = Schema.decodeUnknownEffect(LoaderResult);
+
 const concat = (results: ReadonlyArray<SourceResult>): SourceResult => ({
   icons: results.flatMap((result) => result.icons),
   issues: results.flatMap((result) => result.issues),
 });
 
 /** Group icon names by prefix, keeping the first-seen order and dropping duplicates. */
-const groupByPrefix = (names: ReadonlyArray<{ prefix: string; name: string }>) => {
-  const groups = new Map<string, string[]>();
-
-  for (const { prefix, name } of names) {
-    const group = groups.get(prefix) ?? [];
-
-    if (!group.includes(name)) group.push(name);
-
-    groups.set(prefix, group);
-  }
-
-  return groups;
-};
+const groupByPrefix = (names: ReadonlyArray<{ prefix: string; name: string }>) =>
+  Record.toEntries(Arr.groupBy(names, ({ prefix }) => prefix)).map(
+    ([prefix, group]) => [prefix, Arr.dedupe(group.map(({ name }) => name))] as const
+  );
 
 /**
  * Collect the icons of a generation from Iconify by name, from full Iconify collections and from
@@ -120,17 +121,13 @@ export const collectIcons = Effect.fn("collectIcons")(function* (
   const fromLoaders = Effect.forEach(
     Object.entries(input.loaders),
     ([loader, load]) =>
-      awaitPromise((signal) => load({ fetch: loaderFetch(signal), logger })).pipe(
-        Effect.flatMap((svgs) =>
-          typeof svgs === "object" && svgs !== null
-            ? Effect.succeed(svgs)
-            : Effect.fail(new TypeError("A loader must return an object of SVGs by icon name."))
-        ),
+      tryPromiseSettled((signal) => load({ fetch: loaderFetch(signal), logger })).pipe(
+        Effect.flatMap(decodeLoaderResult),
         Effect.mapError((cause) => new LoaderError({ loader, cause })),
         Effect.map((svgs) =>
           concat(
             Object.entries(svgs).map(([name, svg]): SourceResult => {
-              const icon = iconFromSvg(`${loader}:${name}`, svg);
+              const icon = Predicate.isString(svg) ? iconFromSvg(`${loader}:${name}`, svg) : null;
 
               return icon
                 ? { icons: [icon], issues: [] }
@@ -148,9 +145,6 @@ export const collectIcons = Effect.fn("collectIcons")(function* (
 
   const { icons, issues } = concat(results);
 
-  const unique = new Map<string, Icon>();
-
-  for (const icon of icons) unique.set(icon.name, icon);
-
-  return { icons: Array.from(unique.values()), issues };
+  // An icon from a later source replaces the one with the same name from an earlier source
+  return { icons: Record.values(Record.fromIterableBy(icons, (icon) => icon.name)), issues };
 });

@@ -1,3 +1,4 @@
+import { Predicate } from "effect";
 import type { ConfigFileNotFoundError } from "../domain/errors/config-file-not-found-error";
 import type { ConfigLoadError } from "../domain/errors/config-load-error";
 import type { FileWriteError } from "../domain/errors/file-write-error";
@@ -16,8 +17,8 @@ type Named<Name extends string, Fields = {}> = Error & { name: Name; _tag: Name 
 export type MoniconError =
   /** An entry of `icons` isn't "prefix:name" */
   | Named<"InvalidIconNameError", { input: string }>
-  /** A field of the merged config has the wrong type */
-  | Named<"InvalidConfigError", { path: string; expected: string }>
+  /** The config doesn't have the right shape; `path` is where ("icons.1"), `reason` what is wrong */
+  | Named<"InvalidConfigError", { path: string; reason: string }>
   /** `requireConfigFile` is set and no config file exists */
   | Named<"ConfigFileNotFoundError">
   /** The config file exists but can't be loaded */
@@ -54,7 +55,8 @@ const isError = (value: unknown): value is Error =>
 export const isMoniconError = (value: unknown): value is MoniconError =>
   isError(value) &&
   Object.hasOwn(moniconErrorNames, value.name) &&
-  (value as { _tag?: unknown })._tag === value.name;
+  Predicate.hasProperty(value, "_tag") &&
+  value._tag === value.name;
 
 // Fails to compile when an engine error drifts from its public shape. `name`
 // is left out: Effect types it as `string`, and it equals `_tag` at runtime.

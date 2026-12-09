@@ -1,9 +1,12 @@
+import { describe, expect, it, vi } from "@effect/vitest";
 import { Effect, Fiber, FileSystem, Layer, Logger, Path, PlatformError } from "effect";
-import { describe, expect, it, vi } from "vitest";
 import { FileWriteError } from "../../domain/errors/file-write-error";
 import type { Icon } from "../../domain/icon";
 import type { MoniconPluginFile, MoniconPluginFunction, MoniconPluginInstance } from "../ports/plugin";
 import { runPlugins, type RunPluginsInput } from "./run-plugins";
+
+/** Wait, in real time, until `assertion` passes */
+const eventually = (assertion: () => void) => Effect.promise(() => vi.waitFor(assertion));
 
 const icons: Icon[] = [{ name: "mdi:home", body: "", width: 24, height: 24, svg: "<svg/>" }];
 
@@ -56,71 +59,92 @@ const setup = () => {
 };
 
 describe("run plugins", () => {
-  it("calls the hooks in order and writes the generated files", async () => {
-    const calls: string[] = [];
-    const { run, written } = setup();
+  it.effect("calls the hooks in order and writes the generated files", () =>
+    Effect.gen(function* () {
+      const calls: string[] = [];
+      const { run, written } = setup();
 
-    const files = await Effect.runPromise(run([recordingPlugin("a", calls)]));
+      const files = yield* run([recordingPlugin("a", calls)]);
 
-    expect(calls).toEqual(hookNames.map((hook) => `a:${hook}`));
-    expect(files).toEqual([{ path: "/out/a.txt", content: "a" }]);
-    expect(written).toEqual(files);
-  });
+      expect(calls).toEqual(hookNames.map((hook) => `a:${hook}`));
+      expect(files).toEqual([{ path: "/out/a.txt", content: "a" }]);
+      expect(written).toEqual(files);
+    })
+  );
 
-  it("calls every plugin's hook of one phase before the next phase", async () => {
-    const calls: string[] = [];
-    const { run } = setup();
+  it.effect("calls every plugin's hook of one phase before the next phase", () =>
+    Effect.gen(function* () {
+      const calls: string[] = [];
+      const { run } = setup();
 
-    await Effect.runPromise(run([recordingPlugin("a", calls), recordingPlugin("b", calls)]));
+      yield* run([recordingPlugin("a", calls), recordingPlugin("b", calls)]);
 
-    expect(calls.slice(0, 2).sort()).toEqual(["a:onPluginsLoad", "b:onPluginsLoad"]);
-    expect(calls.slice(-4, -2).sort()).toEqual(["a:beforeWriteFiles", "b:beforeWriteFiles"]);
-    expect(calls.slice(-2).sort()).toEqual(["a:afterWriteFiles", "b:afterWriteFiles"]);
-  });
+      expect(calls.slice(0, 2).sort()).toEqual(["a:onPluginsLoad", "b:onPluginsLoad"]);
+      expect(calls.slice(-4, -2).sort()).toEqual(["a:beforeWriteFiles", "b:beforeWriteFiles"]);
+      expect(calls.slice(-2).sort()).toEqual(["a:afterWriteFiles", "b:afterWriteFiles"]);
+    })
+  );
 
-  it("passes the context to the hooks, with a logger that logs through Effect", async () => {
-    const generate = vi.fn(() => []);
-    const onPluginsLoad = vi.fn((context: { logger: { warn(message: string): void } }) =>
-      context.logger.warn("from a hook")
-    );
-    const { run, logs } = setup();
+  it.effect("passes the context to the hooks, with a logger that logs through Effect", () =>
+    Effect.gen(function* () {
+      const generate = vi.fn(() => []);
+      const onPluginsLoad = vi.fn((context: { logger: { warn(message: string): void } }) =>
+        context.logger.warn("from a hook")
+      );
+      const { run, logs } = setup();
 
-    await Effect.runPromise(run([() => ({ name: "a", generate, onPluginsLoad })], { configUpdated: true }));
+      yield* run([() => ({ name: "a", generate, onPluginsLoad })], { configUpdated: true });
 
-    expect(onPluginsLoad).toHaveBeenCalledWith({
-      configFilePath: "/monicon.config.ts",
-      configUpdated: true,
-      logger: expect.any(Object),
-      plugins: ["a"],
-    });
-    expect(generate).toHaveBeenCalledWith(expect.objectContaining({ icons }));
-    expect(logs).toEqual([["from a hook"]]);
-  });
+      expect(onPluginsLoad).toHaveBeenCalledWith({
+        configFilePath: "/monicon.config.ts",
+        configUpdated: true,
+        logger: expect.any(Object),
+        plugins: ["a"],
+      });
+      expect(generate).toHaveBeenCalledWith(expect.objectContaining({ icons }));
+      expect(logs).toEqual([["from a hook"]]);
+    })
+  );
 
-  it("calls hooks with the plugin as `this`", async () => {
-    const { run } = setup();
-    let self: unknown;
+  it.effect("calls hooks with the plugin as `this`", () =>
+    Effect.gen(function* () {
+      const { run } = setup();
+      let self: unknown;
 
-    const plugin = {
-      name: "a",
-      generate() {
-        self = this;
-        return [];
-      },
-    };
+      const plugin = {
+        name: "a",
+        generate() {
+          self = this;
+          return [];
+        },
+      };
 
-    await Effect.runPromise(run([() => plugin]));
+      yield* run([() => plugin]);
 
-    expect(self).toBe(plugin);
-  });
+      expect(self).toBe(plugin);
+    })
+  );
 
-  it("fails with PluginError naming the plugin and hook, and doesn't write", async () => {
-    const calls: string[] = [];
-    const cause = new Error("boom");
-    const { run, writeFile } = setup();
+  it.effect("fails with PluginError for a plugin without a generate hook", () =>
+    Effect.gen(function* () {
+      const { run, writeFile } = setup();
+      const plugin = (() => ({ name: "a" })) as unknown as MoniconPluginFunction;
 
-    const error = await Effect.runPromise(
-      Effect.flip(
+      const error = yield* Effect.flip(run([plugin]));
+
+      expect(error).toMatchObject({ _tag: "PluginError", plugin: "a", hook: "generate" });
+      expect(error.message).toBe('The "a" plugin failed in "generate". TypeError: The plugin has no generate hook.');
+      expect(writeFile).not.toHaveBeenCalled();
+    })
+  );
+
+  it.effect("fails with PluginError naming the plugin and hook, and doesn't write", () =>
+    Effect.gen(function* () {
+      const calls: string[] = [];
+      const cause = new Error("boom");
+      const { run, writeFile } = setup();
+
+      const error = yield* Effect.flip(
         run([
           recordingPlugin("a", calls, {
             afterGenerate: async () => {
@@ -128,81 +152,85 @@ describe("run plugins", () => {
             },
           }),
         ])
-      )
-    );
+      );
 
-    expect(error).toMatchObject({ _tag: "PluginError", plugin: "a", hook: "afterGenerate", cause });
-    expect(error.message).toBe('The "a" plugin failed in "afterGenerate". Error: boom');
-    expect(calls).not.toContain("a:beforeWriteFiles");
-    expect(writeFile).not.toHaveBeenCalled();
-  });
+      expect(error).toMatchObject({ _tag: "PluginError", plugin: "a", hook: "afterGenerate", cause });
+      expect(error.message).toBe('The "a" plugin failed in "afterGenerate". Error: boom');
+      expect(calls).not.toContain("a:beforeWriteFiles");
+      expect(writeFile).not.toHaveBeenCalled();
+    })
+  );
 
-  it("fails with the FileWriteError of a failed write", async () => {
-    const calls: string[] = [];
-    const { run, writeFile } = setup();
-    const cause = PlatformError.systemError({ _tag: "PermissionDenied", module: "FileSystem", method: "writeFile" });
-    writeFile.mockReturnValue(Effect.fail(cause));
+  it.effect("fails with the FileWriteError of a failed write", () =>
+    Effect.gen(function* () {
+      const calls: string[] = [];
+      const { run, writeFile } = setup();
+      const cause = PlatformError.systemError({ _tag: "PermissionDenied", module: "FileSystem", method: "writeFile" });
+      writeFile.mockReturnValue(Effect.fail(cause));
 
-    const error = await Effect.runPromise(run([recordingPlugin("a", calls)])).catch((error: unknown) => error);
+      const error = yield* Effect.flip(run([recordingPlugin("a", calls)]));
 
-    expect(error).toBeInstanceOf(FileWriteError);
-    expect(error).toMatchObject({ path: "/out/a.txt", cause });
-    expect(calls).not.toContain("a:afterWriteFiles");
-  });
+      expect(error).toBeInstanceOf(FileWriteError);
+      expect(error).toMatchObject({ path: "/out/a.txt", cause });
+      expect(calls).not.toContain("a:afterWriteFiles");
+    })
+  );
 
-  it("stops before writing when interrupted during a hook, after awaiting the hook", async () => {
-    const calls: string[] = [];
-    let finishGenerate = () => {};
-    const { run, writeFile } = setup();
+  it.effect("stops before writing when interrupted during a hook, after awaiting the hook", () =>
+    Effect.gen(function* () {
+      const calls: string[] = [];
+      let finishGenerate = () => {};
+      const { run, writeFile } = setup();
 
-    const fiber = Effect.runFork(
-      run([
-        recordingPlugin("a", calls, {
-          generate: () =>
-            new Promise<MoniconPluginFile[]>((resolve) => {
-              finishGenerate = () => {
-                calls.push("a:generate settled");
-                resolve([]);
-              };
-            }),
-        }),
-      ])
-    );
+      const fiber = yield* Effect.forkChild(
+        run([
+          recordingPlugin("a", calls, {
+            generate: () =>
+              new Promise<MoniconPluginFile[]>((resolve) => {
+                finishGenerate = () => {
+                  calls.push("a:generate settled");
+                  resolve([]);
+                };
+              }),
+          }),
+        ])
+      );
 
-    await vi.waitFor(() => expect(calls).toContain("a:beforeGenerate"));
+      yield* eventually(() => expect(calls).toContain("a:beforeGenerate"));
 
-    const interrupted = Effect.runPromise(Fiber.interrupt(fiber));
-    setTimeout(() => finishGenerate(), 10);
-    await interrupted;
+      setTimeout(() => finishGenerate(), 10);
+      yield* Fiber.interrupt(fiber);
 
-    expect(calls).toEqual(["a:onPluginsLoad", "a:beforeGenerate", "a:generate settled"]);
-    expect(writeFile).not.toHaveBeenCalled();
-  });
+      expect(calls).toEqual(["a:onPluginsLoad", "a:beforeGenerate", "a:generate settled"]);
+      expect(writeFile).not.toHaveBeenCalled();
+    })
+  );
 
-  it("finishes writing when interrupted from beforeWriteFiles on", async () => {
-    const calls: string[] = [];
-    let finishBeforeWrite = () => {};
-    const { run, written } = setup();
+  it.effect("finishes writing when interrupted from beforeWriteFiles on", () =>
+    Effect.gen(function* () {
+      const calls: string[] = [];
+      let finishBeforeWrite = () => {};
+      const { run, written } = setup();
 
-    const fiber = Effect.runFork(
-      run([
-        recordingPlugin("a", calls, {
-          beforeWriteFiles: () =>
-            new Promise<void>((resolve) => {
-              calls.push("a:beforeWriteFiles");
-              finishBeforeWrite = resolve;
-            }),
-        }),
-      ])
-    );
+      const fiber = yield* Effect.forkChild(
+        run([
+          recordingPlugin("a", calls, {
+            beforeWriteFiles: () =>
+              new Promise<void>((resolve) => {
+                calls.push("a:beforeWriteFiles");
+                finishBeforeWrite = resolve;
+              }),
+          }),
+        ])
+      );
 
-    await vi.waitFor(() => expect(calls).toContain("a:beforeWriteFiles"));
+      yield* eventually(() => expect(calls).toContain("a:beforeWriteFiles"));
 
-    const interrupted = Effect.runPromise(Fiber.interrupt(fiber));
-    setTimeout(() => finishBeforeWrite(), 10);
-    await interrupted;
+      setTimeout(() => finishBeforeWrite(), 10);
+      yield* Fiber.interrupt(fiber);
 
-    expect(calls.at(-1)).toBe("a:afterWriteFiles");
-    expect(written).toHaveLength(1);
-  });
+      expect(calls.at(-1)).toBe("a:afterWriteFiles");
+      expect(written).toHaveLength(1);
+    })
+  );
 });

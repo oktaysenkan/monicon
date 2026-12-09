@@ -1,5 +1,5 @@
 import { inspect } from "node:util";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { InvalidIconNameError } from "./invalid-icon-name-error";
 
 describe("InvalidIconNameError", () => {

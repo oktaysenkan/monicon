@@ -1,7 +1,6 @@
-import { Result } from "effect";
-import * as _ from "radashi";
-import { Content, Loader, LoaderContext, LoaderResult } from "./types";
-import { isValidSvg, tryPromise } from "./utils";
+import { Array as Arr, Effect, Predicate, Record, Result } from "effect";
+import type { Loader } from "./types";
+import { isValidSvg, readBody, request, Skipped } from "./utils";
 
 export type RemoteCollectionLoaderOptions = Record<
   string,
@@ -12,63 +11,43 @@ export type RemoteCollectionLoaderOptions = Record<
     }
 >;
 
-const loadSvg = async (
-  { fetch, logger }: LoaderContext,
+/** The SVG at `url`; fails with the warning to log when it can't be loaded. */
+const loadSvg = Effect.fnUntraced(function* (
+  fetch: typeof globalThis.fetch,
   url: string,
   options: RequestInit | undefined
-) => {
-  const request = await tryPromise(() => fetch(url, options));
+) {
+  const response = yield* request(fetch, url, options);
+  const svg = yield* readBody(url, () => response.text());
 
-  if (Result.isFailure(request)) {
-    logger.warn(`Request to "${url}" failed.`);
-    return;
-  }
+  if (!isValidSvg(svg)) return yield* new Skipped({ message: `The response from "${url}" is not a valid SVG.` });
 
-  const response = request.success;
-
-  if (!response.ok) {
-    logger.warn(`Request to "${url}" failed with status ${response.status}.`);
-    return;
-  }
-
-  const read = await tryPromise(() => response.text());
-
-  if (Result.isFailure(read)) {
-    logger.warn(`Unable to parse response from "${url}".`);
-    return;
-  }
-
-  const content = read.success;
-
-  if (!isValidSvg(content)) {
-    logger.warn(`The response from "${url}" is not a valid SVG.`);
-    return;
-  }
-
-  return content;
-};
+  return svg;
+});
 
 export const loadRemoteCollection: Loader<RemoteCollectionLoaderOptions> =
-  (input) => async (context) => {
-    const asArray = await Promise.all(
-      Object.entries(input).map(async ([key, value]) => {
-        const url = typeof value === "string" ? value : value.url;
+  (input) =>
+  ({ fetch, logger }) =>
+    Effect.runPromise(
+      Effect.gen(function* () {
+        const results = yield* Effect.forEach(
+          Record.toEntries(input),
+          ([name, source]) => {
+            const { url, options } = Predicate.isString(source) ? { url: source, options: undefined } : source;
 
-        const options = typeof value === "string" ? undefined : value.options;
+            return loadSvg(fetch, url, options).pipe(
+              Effect.map((svg) => [name, svg] as const),
+              Effect.result
+            );
+          },
+          { concurrency: "unbounded" }
+        );
 
-        const content = await loadSvg(context, url, options);
+        const [loaded, skipped] = Arr.partition(results, (result) => result);
 
-        return content === undefined ? undefined : ({ name: key, content } as Content);
+        // Warned in the order of `input`, whichever request ends first
+        skipped.forEach(({ message }) => logger.warn(message));
+
+        return Record.fromEntries(loaded);
       })
     );
-
-    const asArrayFiltered = asArray.filter((item) => !!item) as Content[];
-
-    const asObject = _.objectify(
-      asArrayFiltered,
-      (item) => item.name,
-      (item) => item.content
-    );
-
-    return asObject satisfies LoaderResult;
-  };

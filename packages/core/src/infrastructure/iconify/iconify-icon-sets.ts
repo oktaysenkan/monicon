@@ -1,5 +1,5 @@
 import type { IconifyJSON } from "@iconify/types";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { HttpClient } from "effect/http";
 import { IconSets } from "../../application/ports/icon-sets";
 import { NetworkOptions } from "../../application/ports/network-options";
@@ -23,12 +23,19 @@ type AttemptError = RequestFailure | RetryableStatus | IconSetFetchError;
 
 type Body = { readonly status: number; readonly text: string };
 
-const isIconSet = (value: unknown): value is IconifyJSON =>
-  typeof value === "object" &&
-  value !== null &&
-  typeof (value as IconifyJSON).prefix === "string" &&
-  typeof (value as IconifyJSON).icons === "object" &&
-  (value as IconifyJSON).icons !== null;
+/** A body in JSON */
+const Json = Schema.fromJsonString(Schema.Unknown);
+
+/**
+ * What tells an icon set from the other answers of the API: a prefix and an object of icons. The
+ * domain reads the icons themselves.
+ */
+const IconSet = Schema.Struct({
+  prefix: Schema.String,
+  icons: Schema.Record(Schema.String, Schema.Unknown),
+});
+
+const isIconSet = Schema.is(IconSet) as (value: unknown) => value is IconifyJSON;
 
 /**
  * The Iconify adapter, on Effect's `HttpClient`: icons by name from the Iconify API, in requests
@@ -51,7 +58,7 @@ export const layer = Layer.effect(
             if (response.status === 404) return Effect.succeed(null);
 
             if (isRetryableStatus(response.status)) {
-              return Effect.fail(new RetryableStatus({ response: null, status: response.status }));
+              return Effect.fail(new RetryableStatus({ status: response.status }));
             }
 
             if (response.status < 200 || response.status >= 300) {
@@ -71,30 +78,28 @@ export const layer = Layer.effect(
      * @returns The icon set, or `null` for a 404 or a body that isn't an icon set (the API answers
      * an unknown prefix with `404` and status 200)
      */
-    const fetchIconSetJson = (url: string, defaultTimeout: number) =>
-      Effect.gen(function* () {
-        const policy = networkPolicy(yield* NetworkOptions, defaultTimeout);
+    const fetchIconSetJson = Effect.fnUntraced(function* (url: string, defaultTimeout: number) {
+      const policy = networkPolicy(yield* NetworkOptions, defaultTimeout);
 
-        const result = yield* attempt(url).pipe(
-          withNetworkPolicy<AttemptError>(policy, {
-            onTimeout: () => new RequestFailure({ cause: timeoutError(url, policy.timeout) }),
-            isRetryable: (error) => error._tag !== "IconSetFetchError",
-          }),
-          Effect.catchTags({
-            RequestFailure: ({ cause }) => Effect.fail(new IconSetFetchError({ url, status: null, cause })),
-            RetryableStatus: ({ status }) => Effect.fail(new IconSetFetchError({ url, status })),
-          })
-        );
+      const result = yield* attempt(url).pipe(
+        withNetworkPolicy<AttemptError>(policy, {
+          onTimeout: () => new RequestFailure({ cause: timeoutError(url, policy.timeout) }),
+          isRetryable: (error) => error._tag !== "IconSetFetchError",
+        }),
+        Effect.catchTags({
+          RequestFailure: ({ cause }) => Effect.fail(new IconSetFetchError({ url, status: null, cause })),
+          RetryableStatus: ({ status }) => Effect.fail(new IconSetFetchError({ url, status })),
+        })
+      );
 
-        if (!result) return null;
+      if (!result) return null;
 
-        const json = yield* Effect.try({
-          try: () => JSON.parse(result.text) as unknown,
-          catch: (cause) => new IconSetFetchError({ url, status: result.status, cause }),
-        });
+      const json = yield* Schema.decodeEffect(Json)(result.text).pipe(
+        Effect.mapError((cause) => new IconSetFetchError({ url, status: result.status, cause }))
+      );
 
-        return isIconSet(json) ? json : null;
-      });
+      return isIconSet(json) ? json : null;
+    });
 
     return IconSets.of({
       fetchIconSet: (prefix, names) =>

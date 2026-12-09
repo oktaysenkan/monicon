@@ -1,4 +1,4 @@
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Predicate, Schedule } from "effect";
 import { FetchHttpClient } from "effect/http";
 import { LoaderFetch } from "../../application/ports/loader-fetch";
 import { NetworkOptions } from "../../application/ports/network-options";
@@ -10,28 +10,14 @@ import {
   timeoutError,
   withNetworkPolicy,
 } from "./network-policy";
-import { RequestFailure, RetryableStatus } from "./request-failures";
+import { RequestFailure, RetryableResponse } from "./request-failures";
 
-/** A signal aborted when any of `signals` is. `AbortSignal.any()` needs Node.js 20.3. */
-export const anySignal = (...signals: Array<AbortSignal | null | undefined>) => {
-  const controller = new AbortController();
-
-  for (const signal of signals) {
-    if (!signal) continue;
-
-    if (signal.aborted) {
-      controller.abort(signal.reason);
-      break;
-    }
-
-    signal.addEventListener("abort", () => controller.abort(signal.reason), { once: true });
-  }
-
-  return controller.signal;
-};
+/** A signal aborted when any of `signals` is */
+const anySignal = (...signals: Array<AbortSignal | null | undefined>) =>
+  AbortSignal.any(signals.filter(Predicate.isNotNullish));
 
 const requestUrl = (input: Parameters<typeof fetch>[0]) =>
-  typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  Predicate.isString(input) ? input : input instanceof URL ? input.href : input.url;
 
 /** Release the connection of a response whose body won't be read. */
 const discardBody = (response: Response) =>
@@ -48,40 +34,36 @@ export const fetchWithPolicy = (
   input: Parameters<typeof fetch>[0],
   init: RequestInit | undefined,
   policy: NetworkPolicy
-): Effect.Effect<Response, RequestFailure> =>
-  Effect.suspend(() => {
-    const url = requestUrl(input);
+): Effect.Effect<Response, RequestFailure> => {
+  const url = requestUrl(input);
 
-    let attempts = 0;
+  const attempt = Effect.gen(function* () {
+    // The retries already made, as the retry policy counts them
+    const { attempt: retried } = yield* Schedule.CurrentMetadata;
+    const timeout = AbortSignal.timeout(policy.timeout);
 
-    const attempt = Effect.suspend(() => {
-      attempts++;
-
-      const timeout = AbortSignal.timeout(policy.timeout);
-
-      return Effect.tryPromise({
-        try: (signal) => fetchFn(input, { ...init, signal: anySignal(signal, timeout, init?.signal) }),
-        // An aborted request rejects with an AbortError; name the timeout instead
-        catch: (cause) => new RequestFailure({ cause: timeout.aborted ? timeoutError(url, policy.timeout) : cause }),
-      }).pipe(
-        Effect.flatMap((response) =>
-          attempts <= policy.retries && isRetryableStatus(response.status)
-            ? discardBody(response).pipe(
-                Effect.andThen(Effect.fail(new RetryableStatus({ response, status: response.status })))
-              )
-            : Effect.succeed(response)
-        )
-      );
+    const response = yield* Effect.tryPromise({
+      try: (signal) => fetchFn(input, { ...init, signal: anySignal(signal, timeout, init?.signal) }),
+      // An aborted request rejects with an AbortError; name the timeout instead
+      catch: (cause) => new RequestFailure({ cause: timeout.aborted ? timeoutError(url, policy.timeout) : cause }),
     });
 
-    return attempt.pipe(
-      withNetworkPolicy<RequestFailure | RetryableStatus>(policy, {
-        onTimeout: () => new RequestFailure({ cause: timeoutError(url, policy.timeout) }),
-        isRetryable: () => !init?.signal?.aborted,
-      }),
-      Effect.catchTag("RetryableStatus", ({ response }) => Effect.succeed(response!))
-    );
+    if (retried < policy.retries && isRetryableStatus(response.status)) {
+      yield* discardBody(response);
+      return yield* new RetryableResponse({ response });
+    }
+
+    return response;
   });
+
+  return attempt.pipe(
+    withNetworkPolicy<RequestFailure | RetryableResponse>(policy, {
+      onTimeout: () => new RequestFailure({ cause: timeoutError(url, policy.timeout) }),
+      isRetryable: () => !init?.signal?.aborted,
+    }),
+    Effect.catchTag("RetryableResponse", ({ response }) => Effect.succeed(response))
+  );
+};
 
 /**
  * The loader `fetch`: Effect's `Fetch` (the global `fetch` by default) with the network policy of

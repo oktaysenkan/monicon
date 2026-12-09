@@ -1,12 +1,15 @@
+import { Schema } from "effect";
 import { describeCause } from "./describe-cause";
-import { MoniconErrorClass } from "./monicon-error-class";
+import { printAsError } from "./print-as-error";
 
 /** A loader function threw or rejected. */
-export class LoaderError extends MoniconErrorClass("LoaderError")<{
-  readonly loader: string;
-  readonly cause: unknown;
-}> {
-  override get message() {
-    return `The "${this.loader}" loader failed. ${describeCause(this.cause)}`;
+export class LoaderError extends Schema.TaggedError<LoaderError>()("LoaderError", {
+  loader: Schema.String,
+  cause: Schema.Unknown,
+}) {
+  static {
+    printAsError(this);
   }
+
+  override message = `The "${this.loader}" loader failed. ${describeCause(this.cause)}`;
 }

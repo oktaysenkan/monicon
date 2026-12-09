@@ -23,23 +23,10 @@ describe("published output", () => {
     expect(read("index.mjs")).toContain(EFFECT_RUNTIME_MARKER);
   });
 
+  // Loaders may use Effect inside; what they expose is plain, as the declarations below check
   it.each(["plugins/index.cjs", "plugins/index.mjs"])("keeps Effect out of %s", (file) => {
     expect(read(file)).not.toContain(EFFECT_RUNTIME_MARKER);
   });
-
-  // Loaders may use Result, which brings Cause and Exit but no fibers or scopes
-  it.each(["loaders/index.cjs", "loaders/index.mjs"])(
-    "keeps the Effect runtime out of %s",
-    (file) => {
-      const markers = new Set(read(file).match(/~effect\/[\w/]+/g));
-
-      expect(markers).toContain("~effect/Result");
-      expect(markers).not.toContain("~effect/Fiber");
-      expect(markers).not.toContain("~effect/Scope");
-      expect(markers).not.toContain("~effect/Layer");
-      expect(markers).not.toContain("~effect/Schedule");
-    }
-  );
 
   it("has no @monicon/core/utils entry", () => {
     expect(fs.existsSync(path.join(dist, "utils"))).toBe(false);

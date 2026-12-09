@@ -110,8 +110,8 @@ describe("loading the config file", () => {
 
     const error = await bootstrap().catch((error: unknown) => error);
 
-    expect(error).toMatchObject({ name: "InvalidConfigError", path: "icons", expected: "an array of strings" });
-    expect((error as Error).message).toBe('Invalid config: "icons" must be an array of strings.');
+    expect(error).toMatchObject({ name: "InvalidConfigError", path: "icons", reason: "Expected an array of strings" });
+    expect((error as Error).message).toBe('Invalid config at "icons": Expected an array of strings.');
   });
 
   it("rejects with ConfigFileNotFoundError when a config file is required and missing", async () => {

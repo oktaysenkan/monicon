@@ -1,6 +1,6 @@
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem";
 import * as NodePath from "@effect/platform-node/NodePath";
-import { Context, Effect, FileSystem, Layer, Path, type Scope, Semaphore } from "effect";
+import { Context, Effect, FileSystem, Layer, Path, Predicate, type Scope, Semaphore } from "effect";
 import { ConfigFile, ConfigWatcher } from "../application/ports/config-file";
 import { IconSets } from "../application/ports/icon-sets";
 import { LoaderFetch } from "../application/ports/loader-fetch";
@@ -9,8 +9,6 @@ import { generate, type GenerateError } from "../application/use-cases/generate"
 import { watchConfig } from "../application/use-cases/watch-config";
 import { ConfigFileNotFoundError } from "../domain/errors/config-file-not-found-error";
 import type { ConfigLoadError } from "../domain/errors/config-load-error";
-import { IconSetFetchError } from "../domain/errors/icon-set-fetch-error";
-import { LoaderError } from "../domain/errors/loader-error";
 import type { InvalidConfigError } from "../domain/errors/invalid-config-error";
 import * as ChokidarConfigWatcher from "../infrastructure/config-file/chokidar-config-watcher";
 import * as CosmiconfigConfigFile from "../infrastructure/config-file/cosmiconfig-config-file";
@@ -45,7 +43,8 @@ export class Monicon extends Context.Service<
  * A failed request to Iconify, or a loader that failed, which often is a failed request too: a later
  * try can succeed without a config change
  */
-const isTransient = (error: unknown) => error instanceof IconSetFetchError || error instanceof LoaderError;
+const isTransient = (error: unknown) =>
+  Predicate.isTagged(error, "IconSetFetchError") || Predicate.isTagged(error, "LoaderError");
 
 /** Log to the config's logger, and make requests with its network options. */
 const withConfig =
@@ -80,41 +79,40 @@ export const layer = Layer.effect(
       }).pipe(generations.withPermits(1), withConfig(config));
 
     return Monicon.of({
-      start: (options) =>
-        Effect.gen(function* () {
-          const file = yield* configFile.find;
+      start: Effect.fn("Monicon.start")(function* (options) {
+        const file = yield* configFile.find;
 
-          const config = yield* resolveConfig(file?.config, options);
+        const config = yield* resolveConfig(file?.config, options);
 
-          if (config.requireConfigFile && !file) return yield* new ConfigFileNotFoundError();
+        if (config.requireConfigFile && !file) return yield* new ConfigFileNotFoundError();
 
-          const configFilePath = file?.filepath ?? "";
+        const configFilePath = file?.filepath ?? "";
 
-          yield* Effect.gen(function* () {
-            yield* Effect.logInfo("Starting icon generation...");
+        yield* Effect.gen(function* () {
+          yield* Effect.logInfo("Starting icon generation...");
 
-            if (config.watch) yield* Effect.logInfo("Watching for config changes...");
+          if (config.watch) yield* Effect.logInfo("Watching for config changes...");
 
-            const generateWith = (current: ResolvedConfig, configUpdated: boolean) =>
-              runGeneration(current, { configFilePath, configUpdated });
+          const generateWith = (current: ResolvedConfig, configUpdated: boolean) =>
+            runGeneration(current, { configFilePath, configUpdated });
 
-            if (!config.watch) return yield* generateWith(config, false);
+          if (!config.watch) return yield* generateWith(config, false);
 
-            // Watch from before the first generation, so a change made during it is applied after it
-            const changes = file ? yield* configWatcher.watch(file.filepath) : null;
+          // Watch from before the first generation, so a change made during it is applied after it
+          const changes = file ? yield* configWatcher.watch(file.filepath) : null;
 
-            yield* watchConfig(changes, {
-              initial: config,
-              reload: file
-                ? configFile
-                    .load(file.filepath)
-                    .pipe(Effect.flatMap((reloaded) => resolveConfig(reloaded.config, options)))
-                : Effect.succeed(config),
-              generate: (current) => generateWith(current, current !== config),
-              isTransient,
-            });
-          }).pipe(withConfig(config));
-        }).pipe(Effect.provideContext(services)),
+          yield* watchConfig(changes, {
+            initial: config,
+            reload: file
+              ? configFile
+                  .load(file.filepath)
+                  .pipe(Effect.flatMap((reloaded) => resolveConfig(reloaded.config, options)))
+              : Effect.succeed(config),
+            generate: (current) => generateWith(current, current !== config),
+            isTransient,
+          });
+        }).pipe(withConfig(config));
+      }, Effect.provideContext(services)),
     });
   })
 );

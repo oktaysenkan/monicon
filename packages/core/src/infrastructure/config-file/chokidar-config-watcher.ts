@@ -20,18 +20,19 @@ const awaitWriteFinish = { stabilityThreshold: 100, pollInterval: 20 };
 export const layer = Layer.succeed(
   ConfigWatcher,
   ConfigWatcher.of({
-    watch: (filepath) =>
-      Effect.gen(function* () {
-        const changes = yield* Queue.unbounded<void>();
+    watch: Effect.fnUntraced(function* (filepath) {
+      const changes = yield* Queue.unbounded<void>();
 
-        const watcher = yield* Effect.acquireRelease(
-          Effect.sync(() => chokidar.watch(filepath, { awaitWriteFinish }).on("change", () => Queue.offerUnsafe(changes, undefined))),
-          (watcher) => Effect.promise(() => watcher.close())
-        );
+      const watcher = yield* Effect.acquireRelease(
+        Effect.sync(() =>
+          chokidar.watch(filepath, { awaitWriteFinish }).on("change", () => Queue.offerUnsafe(changes, undefined))
+        ),
+        (watcher) => Effect.promise(() => watcher.close())
+      );
 
-        yield* ready(watcher).pipe(Effect.orDie);
+      yield* ready(watcher).pipe(Effect.orDie);
 
-        return Stream.fromQueue(changes);
-      }),
+      return Stream.fromQueue(changes);
+    }),
   })
 );
