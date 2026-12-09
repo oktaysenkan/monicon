@@ -5,6 +5,8 @@
     "architecture",
     "installation",
     "loaders",
-    "plugins"
+    "plugins",
+    "errors",
+    "migration-3"
   ]
 }

@@ -123,6 +123,8 @@ The content to write to each file. This is a required option.
 
 > [!NOTE] If no content is provided, the plugin will log a warning and skip the icon.
 
+> [!NOTE] If the `content` function throws, the generation fails with a `PluginError` naming the plugin.
+
 ```ts twoslash
 import { generic } from "@monicon/core/plugins";
 

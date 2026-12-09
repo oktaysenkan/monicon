@@ -34,6 +34,30 @@ export default {
 } satisfies MoniconConfig;
 ```
 
+## Loader Context
+
+The function your loader returns receives a context with Monicon's `fetch` and `logger`. Loaders that ignore it keep working.
+
+- **`fetch`** - The global `fetch` with Monicon's retries and timeout (see [Network](/docs/installation/library#network)). It is aborted when watch mode cancels the generation.
+- **`logger`** - Monicon's logger, the one users can replace. Use it to warn about the entries your loader skips.
+
+```ts twoslash title="loaders/emoji.ts"
+import { Loader } from "@monicon/core/loaders";
+
+export const emojiLoader: Loader<string> = (url) => async ({ fetch, logger }) => {
+  const response = await fetch(url);
+
+  if (!response.ok) {
+    logger.warn(`Request to "${url}" failed with status ${response.status}.`);
+    return {};
+  }
+
+  return (await response.json()) as Record<string, string>;
+};
+```
+
+Monicon validates every SVG a loader returns: an entry that isn't an SVG document is skipped with a warning. A loader that throws or rejects fails the generation with a `LoaderError` naming the loader.
+
 ## Usage
 
 After configuration, Monicon will generate components for your custom icons:
