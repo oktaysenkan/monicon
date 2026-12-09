@@ -1,0 +1,24 @@
+{
+  "name": "@monicon/integration-tests",
+  "version": "2.1.1",
+  "private": true,
+  "description": "Runs each example app's real bundler in build and dev mode",
+  "scripts": {
+    "test:integration": "vitest run"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@monicon/cli": "*",
+    "@monicon/core": "*",
+    "@monicon/esbuild": "*",
+    "@monicon/metro": "*",
+    "@monicon/nuxt": "*",
+    "@monicon/rollup": "*",
+    "@monicon/rspack": "*",
+    "@monicon/test-utils": "*",
+    "@monicon/typescript-config": "*",
+    "@monicon/vite": "*",
+    "@monicon/webpack": "*",
+    "vitest": "^2.1.8"
+  }
+}
