@@ -137,6 +137,26 @@ describe("bootstrap watch mode", () => {
     await waitFor(() => project.exists("out/lucide/heart.svg"));
   });
 
+  // A save truncates the file before it writes the new content. Reading it in between found an
+  // empty or partial config, and the change event of the write could be dropped (seen on Linux)
+  it("reads a config file once it is fully written", async () => {
+    const output = captureConsole();
+    const project = await createProject({ "monicon.config.json": JSON.stringify({ icons: ["mdi:home"] }) });
+
+    await bootstrap({ watch: true, plugins: [svg({ outputPath: "out" })] });
+    await sleep(300);
+
+    const edited = JSON.stringify({ icons: ["mdi:home", "mdi:account"] });
+    const file = await fs.open(path.join(project.path, "monicon.config.json"), "w");
+    await file.write(edited.slice(0, 10));
+    await sleep(20);
+    await file.write(edited.slice(10));
+    await file.close();
+
+    await waitFor(() => project.exists("out/mdi/account.svg"));
+    expect(output.errors()).not.toContain("Failed to apply the config change");
+  });
+
   it("applies a config change made during the first generation", async () => {
     captureConsole();
     const project = await createProject({ "monicon.config.js": config(["mdi:home"]) });

@@ -37,6 +37,7 @@ Fixed:
 
 - In watch mode, an edited ES module config (`monicon.config.mjs`, or `.js` in a `"type": "module"` package) is read again; on Node.js versions with require(esm), the first version stayed in use.
 - In watch mode, a config change made during the first generation is applied once it ends.
+- In watch mode, a saved config file is read once it is fully written. Reading it mid-save could find it empty or partial, and miss the rest of the change (seen on Linux).
 - The types of `@monicon/core` and `@monicon/cli` resolve in a CommonJS TypeScript project (`"moduleResolution": "node16"`), each entry point with its own; they resolved only through a TypeScript fallback before.
 - A failed build in Vite shows Monicon's error, such as the failed Iconify request, instead of "Cannot set property message".
 - Every package exports its `package.json`, so tools that read `@monicon/<package>/package.json` find it. `@monicon/vite` no longer exports a `./*` pattern pointing to files the package doesn't have.
