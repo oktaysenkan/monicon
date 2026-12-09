@@ -1,0 +1,54 @@
+---
+title: Errors
+description: The named errors that stop a generation, and how to check for them
+---
+
+When a generation fails, `bootstrap()`, the bundler packages and the CLI report a **Monicon error**: a regular `Error` with a stable `name`, the same value as `_tag`, and fields that describe what went wrong. The original error, if any, is the `cause`.
+
+Problems with a single icon don't stop a generation. An unknown icon, an unknown collection or an invalid SVG from a loader is skipped with a warning.
+
+## Checking for a Monicon Error
+
+`isMoniconError()` tells a Monicon error from any other value, and narrows it to the `MoniconError` type. Branch on `name` to handle each error:
+
+```ts twoslash
+import { bootstrap, isMoniconError } from "@monicon/core";
+
+try {
+  await bootstrap();
+} catch (error) {
+  if (!isMoniconError(error)) throw error;
+
+  switch (error.name) {
+    case "InvalidConfigError":
+      console.error(`Fix "${error.path}" in your config: it must be ${error.expected}.`);
+      break;
+    case "IconSetFetchError":
+      console.error(`Iconify is unreachable (status ${error.status ?? "none"}).`);
+      break;
+    default:
+      console.error(error.message);
+  }
+}
+```
+
+`isMoniconError()` doesn't rely on `instanceof`, so it also recognises errors created by another copy of Monicon.
+
+## Error Reference
+
+| Name                      | Fields                        | When                                                                                                           |
+| ------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `InvalidIconNameError`    | `input`                       | An entry in `icons` isn't `prefix:name`.                                                                       |
+| `InvalidConfigError`      | `path`, `expected`            | A field of the merged configuration has the wrong type. `path` names the field, such as `network.retries`.     |
+| `ConfigFileNotFoundError` | none                          | `requireConfigFile` is set and no config file exists.                                                          |
+| `ConfigLoadError`         | `filepath`                    | The config file exists but can't be loaded, for example because of a syntax error.                            |
+| `IconSetFetchError`       | `url`, `status`               | A request to Iconify still fails after its retries. `status` is `null` for a network error or a timeout.      |
+| `LoaderError`             | `loader`                      | A loader threw or rejected.                                                                                    |
+| `PluginError`             | `plugin`, `hook`              | A plugin hook threw or rejected. `hook` is the hook's name, such as `generate`.                               |
+| `FileWriteError`          | `path`                        | A generated file couldn't be written.                                                                          |
+
+The names and fields are part of Monicon's public API: renaming one is a breaking change.
+
+## In Watch Mode
+
+When a config change makes the next generation fail, the error is logged and the previously generated icons are kept. `bootstrap()` only rejects for the first generation.

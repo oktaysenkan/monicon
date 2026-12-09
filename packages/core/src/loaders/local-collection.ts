@@ -1,4 +1,4 @@
-import { Result } from "better-result";
+import { Result } from "effect";
 import { glob } from "glob";
 import path from "path";
 import * as _ from "radashi";
@@ -14,7 +14,8 @@ export type LocalCollectionLoaderOptions =
     };
 
 export const loadLocalCollection: Loader<LocalCollectionLoaderOptions> =
-  (input) => () => {
+  (input) =>
+  ({ logger }) => {
     const directory = typeof input === "string" ? input : input.directory;
 
     if (!directory) throw new Error("directory is required");
@@ -26,25 +27,25 @@ export const loadLocalCollection: Loader<LocalCollectionLoaderOptions> =
       .sort();
 
     if (!relativePaths.length) {
-      console.warn(
-        `[Monicon] No files were found in the directory "${directory}".`
-      );
+      logger.warn(`No files were found in the directory "${directory}".`);
     }
 
     const files = relativePaths.map((relativePath) => {
       const filePath = path.join(directoryAbsolutePath, relativePath);
 
-      const content = Result.try(() => fs.readFileSync(filePath, "utf-8"));
+      const read = Result.try(() => fs.readFileSync(filePath, "utf-8"));
 
-      if (content.isErr()) {
-        console.warn(
-          `[Monicon] The file "${filePath}" was not found. This file might not exist, or the required icon file might not be in the correct format.`
+      if (Result.isFailure(read)) {
+        logger.warn(
+          `The file "${filePath}" was not found. This file might not exist, or the required icon file might not be in the correct format.`
         );
         return;
       }
 
-      if (!isValidSvg(content.value)) {
-        console.warn(`[Monicon] The file "${filePath}" is not a valid SVG.`);
+      const content = read.success;
+
+      if (!isValidSvg(content)) {
+        logger.warn(`The file "${filePath}" is not a valid SVG.`);
         return;
       }
 
@@ -54,7 +55,7 @@ export const loadLocalCollection: Loader<LocalCollectionLoaderOptions> =
         .map((segment) => slugify(segment.trim(), { lower: true }))
         .join("/");
 
-      return { name, content: content.value } as Content;
+      return { name, content } as Content;
     });
 
     const filesFiltered = files.filter((item) => !!item) as Content[];

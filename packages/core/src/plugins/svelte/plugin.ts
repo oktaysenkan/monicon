@@ -1,9 +1,9 @@
 import * as prettier from "prettier";
 import { MoniconPlugin } from "../types";
 import { generic, GenericPluginOptions } from "../generic";
-import { ComponentNameOptions } from "../../utils/name";
-import { escapeSvelteText } from "../../utils/markup";
-import { injectProps } from "../../utils/props";
+import { ComponentNameOptions } from "../helpers/component-name";
+import { escapeSvelteText } from "../helpers/markup";
+import { injectProps } from "../helpers/props";
 
 export type SveltePluginOptionsInternal = ComponentNameOptions & {
   /**

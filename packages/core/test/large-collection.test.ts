@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { useFakeIconify } from "@monicon/test-utils";
-import { generateIcons } from "../src/utils";
+import { iconsFor } from "./plugins/generate";
 
 const jsdomInstances = vi.hoisted(() => ({ count: 0 }));
 
@@ -17,17 +17,11 @@ vi.mock("jsdom", async (importOriginal) => {
   return { ...original, JSDOM: CountingJSDOM };
 });
 
-describe("generateIcons with a large collection", () => {
+describe("collecting a large collection", () => {
   useFakeIconify();
 
   it("parses every icon with a single JSDOM instance", async () => {
-    const icons = await generateIcons({
-      icons: [],
-      watch: false,
-      plugins: [],
-      loaders: {},
-      collections: ["mdi"],
-    });
+    const icons = await iconsFor({ collections: ["mdi"] });
 
     expect(icons.length).toBeGreaterThan(10_000);
     expect(jsdomInstances.count).toBe(1);

@@ -55,6 +55,41 @@ describe("esbuild plugin", () => {
   });
 });
 
+describe("esbuild plugin shutdown", () => {
+  useFakeIconify();
+
+  it("stops watching the config when the context is disposed", async () => {
+    captureConsole();
+    const config = (icons: string[]) => `module.exports = { icons: ${JSON.stringify(icons)} };`;
+    const project = await createProject({ ...entry, "monicon.config.js": config(["mdi:home"]) });
+
+    const ctx = await esbuild.context({
+      ...buildOptions(project.path),
+      plugins: [
+        monicon({
+          watch: true,
+          plugins: [
+            generic({
+              outputPath: "src/icons",
+              extension: "js",
+              content: (icon) => `export default ${JSON.stringify(icon.svg)};`,
+            }),
+          ],
+        }),
+      ],
+    });
+
+    await ctx.rebuild();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await ctx.dispose();
+
+    await project.writeFile("monicon.config.js", config(["mdi:home", "mdi:account"]));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    expect(await project.exists("src/icons/mdi/account.js")).toBe(false);
+  });
+});
+
 describe("package.json", () => {
   const { peerDependencies } = JSON.parse(
     fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8")

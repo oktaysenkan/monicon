@@ -3,9 +3,9 @@ import * as prettier from "prettier";
 import { MoniconPlugin } from "../types";
 import template from "./template";
 import { generic, GenericPluginOptions } from "../generic";
-import { ComponentNameOptions, getComponentName } from "../../utils/name";
-import { escapeJsxText } from "../../utils/markup";
-import { injectProps } from "../../utils/props";
+import { ComponentNameOptions, getComponentName } from "../helpers/component-name";
+import { escapeJsxText } from "../helpers/markup";
+import { injectProps } from "../helpers/props";
 
 export type QwikPluginOptionsInternal = ComponentNameOptions
 

@@ -4,9 +4,9 @@ import * as prettier from "prettier";
 import { MoniconPlugin } from "../types";
 import templates from "./templates";
 import { generic, GenericPluginOptions } from "../generic";
-import { ComponentNameOptions, getComponentName } from "../../utils/name";
-import { injectProps } from "../../utils/props";
-import { convertWithProtectedText } from "../../utils/markup";
+import { ComponentNameOptions, getComponentName } from "../helpers/component-name";
+import { injectProps } from "../helpers/props";
+import { convertWithProtectedText } from "../helpers/markup";
 
 export type ReactPluginOptionsInternal = ComponentNameOptions & {
   format?: "jsx" | "tsx";

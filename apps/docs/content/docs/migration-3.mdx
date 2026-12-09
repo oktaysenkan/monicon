@@ -1,0 +1,81 @@
+---
+title: Migrating to 3.0
+description: What changes in Monicon 3.0 and how to upgrade
+---
+
+Monicon 3.0 rewrites the engine. Your config, plugins and loaders keep working: for most projects, upgrading is a version bump of every `@monicon/*` package.
+
+```bash tab="npm"
+npm install @monicon/core@3 @monicon/vite@3
+```
+
+## Breaking Changes
+
+### Node.js 22.19 or later
+
+Every `@monicon/*` package needs Node.js 22.19 or later. Monicon 2.x ran on Node.js 20, which stopped receiving security fixes in April 2026.
+
+### `@monicon/core/utils` is removed
+
+The undocumented `@monicon/core/utils` entry point is gone.
+
+- To find out whether a config file exists, call `bootstrap({ requireConfigFile: true })`: it fails with `ConfigFileNotFoundError` when there is none.
+- `getComponentName` is now exported from `@monicon/core/plugins`.
+
+### A throwing `content` function fails the generation
+
+In 2.x, when the `content` function of the [Generic plugin](/docs/plugins/generic), or of a plugin built on it, threw, the icon was skipped with a warning. In 3.0 it fails the generation with a `PluginError` naming the plugin. Empty content is still skipped with a warning.
+
+### Errors have names
+
+Every error that stops a generation is now a named [Monicon error](/docs/errors). Messages keep their 2.x wording, without the `[Monicon]` prefix (the logger adds it) and, for failed requests, without the HTTP status text: `Request to "…" failed with status 502.`. Check `isMoniconError(error)` and `error.name` instead of matching on the message.
+
+Messages from the Debugger plugin now go through Monicon's logger, so they start with `[Monicon] [Debugger Plugin]`.
+
+A loader that returns something other than an SVG no longer crashes the generation: the icon is skipped with a warning, as the built-in loaders already did.
+
+### `bootstrap()` returns a handle
+
+`bootstrap()` now resolves to `{ stop() }` instead of `undefined`. Call `stop()` to close the config watcher in watch mode. Code that ignores the return value is unaffected.
+
+In watch mode, `bootstrap()` also resolves when the first generation fails, after logging the error, as long as something will try it again: a config file to watch, or a failed request. `monicon generate --watch` keeps running in that case instead of exiting with code 1.
+
+## New Features
+
+### Retries and timeouts
+
+Requests to Iconify are retried after network errors, timeouts, `5xx` and `429` responses, and every request has a timeout. Configure both with the [`network`](/docs/installation/library#network) option:
+
+```ts twoslash title="monicon.config.ts"
+import { MoniconConfig } from "@monicon/core";
+
+export default {
+  icons: ["mdi:home"],
+  network: { retries: 0, timeout: 30_000 },
+} satisfies MoniconConfig;
+```
+
+### Watch mode survives failed generations
+
+In watch mode, including every bundler's dev server and `monicon generate --watch`, a generation that fails no longer ends the watch, even the first one. Monicon logs the error, keeps the previous icons and tries again on the next config change, or on its own when a request to Iconify or a loader failed: a dev server started offline gets its icons once the network is back. See [When a generation fails](/docs/installation/library#when-a-generation-fails).
+
+### Watch mode cancels stale generations
+
+When the config file changes while a generation is still downloading icons, that generation is cancelled and a new one starts. The bundler packages now close the config watcher when their dev server or watcher closes.
+
+### Config validation
+
+A config field of the wrong type fails with an `InvalidConfigError` that names the field, instead of a `TypeError` from deep inside Monicon.
+
+### Custom logger
+
+Pass a [`logger`](/docs/installation/library#logger) to send Monicon's messages somewhere other than the console.
+
+### Context for plugins and loaders
+
+- Every plugin hook receives `logger` in its context.
+- Loaders receive a context with `logger` and a `fetch` that applies Monicon's retries and timeout. See [Custom Loader](/docs/loaders/custom-loader#loader-context).
+
+### Integration helper
+
+Bundler integrations can use [`createIntegration()`](/docs/installation/library#writing-an-integration) to start Monicon once and stop it on shutdown.

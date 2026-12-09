@@ -1,12 +1,36 @@
-import { Loader } from "./loaders";
-import { MoniconPluginFunction } from "./plugins";
+import type { LoaderFunction } from "./application/ports/loader";
+import type { MoniconLogger } from "./application/ports/logger";
+import type { MoniconPluginFunction } from "./application/ports/plugin";
+
+export type { Icon } from "./domain/icon";
+export type { MoniconLogger } from "./application/ports/logger";
+export type { PluginHookName } from "./domain/errors/plugin-error";
+
+/** Retries and timeout of Monicon's requests: to Iconify and through the loader `fetch`. */
+export type MoniconNetworkOptions = {
+  /** Retries after a network error, a timeout, a 5xx or a 429. Default 2; 0 turns retries off. */
+  retries?: number;
+  /**
+   * Timeout of each attempt, in milliseconds. Default 15 000, and 120 000 for full collections;
+   * when set, it applies to both.
+   */
+  timeout?: number;
+};
 
 export type MoniconConfig = {
   icons?: string[];
   watch?: boolean;
   plugins?: MoniconPluginFunction[];
-  loaders?: Record<string, ReturnType<Loader>>;
+  loaders?: Record<string, LoaderFunction>;
   collections?: string[];
+  /** Fail with `ConfigFileNotFoundError` when no config file exists. Default false. */
+  requireConfigFile?: boolean;
+  network?: MoniconNetworkOptions;
+  /**
+   * Where Monicon's messages go, instead of the console. It gets the messages without the
+   * `[Monicon]` prefix, and is passed to plugins and loaders.
+   */
+  logger?: MoniconLogger;
 };
 
 export type CollectionIcon = {
@@ -21,16 +45,4 @@ export type Collection = {
   width?: number;
   height?: number;
   icons: Record<string, CollectionIcon>;
-};
-
-export type Icon = {
-  name: string;
-  body: string;
-  width: number;
-  height: number;
-  /** viewBox min-x, 0 when omitted */
-  left?: number;
-  /** viewBox min-y, 0 when omitted */
-  top?: number;
-  svg: string;
 };

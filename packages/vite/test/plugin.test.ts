@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import semver from "semver";
-import { build, resolveConfig, type Rollup } from "vite";
+import { build, createServer, resolveConfig, type Rollup } from "vite";
 import { generic } from "@monicon/core/plugins";
 import { captureConsole, createProject, fakeIconify, useFakeIconify } from "@monicon/test-utils";
 import { monicon } from "../src";
@@ -85,5 +85,39 @@ describe("package.json", () => {
 
   it.each(["4.5.0", "5.4.0", "6.0.2", "7.0.0", "8.4.1"])("supports vite %s", (version) => {
     expect(semver.satisfies(version, peerDependencies.vite)).toBe(true);
+  });
+});
+
+describe("vite plugin shutdown", () => {
+  useFakeIconify();
+
+  it("stops watching the config when the dev server closes", async () => {
+    captureConsole();
+    const config = (icons: string[]) => `module.exports = { icons: ${JSON.stringify(icons)} };`;
+    const project = await createProject({ "src/index.js": entry("mdi/home"), "monicon.config.js": config(["mdi:home"]) });
+
+    const server = await createServer({
+      root: project.path,
+      logLevel: "silent",
+      configFile: false,
+      server: { middlewareMode: true, watch: null },
+      plugins: [
+        monicon({
+          watch: true,
+          plugins: [generic({ outputPath: "src/icons", extension: "js", content: (icon) => icon.svg })],
+        }),
+      ],
+    });
+
+    await server.pluginContainer.resolveId("./icons/mdi/home.js", path.join(project.path, "src/index.js"));
+    expect(await project.exists("src/icons/mdi/home.js")).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    await server.close();
+
+    await project.writeFile("monicon.config.js", config(["mdi:home", "mdi:account"]));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    expect(await project.exists("src/icons/mdi/account.js")).toBe(false);
   });
 });

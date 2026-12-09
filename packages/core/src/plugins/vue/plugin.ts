@@ -3,8 +3,8 @@ import * as prettier from "prettier";
 import { MoniconPlugin } from "../types";
 import templates from "./templates";
 import { generic, GenericPluginOptions } from "../generic";
-import { ComponentNameOptions, getComponentName } from "../../utils/name";
-import { injectProps } from "../../utils/props";
+import { ComponentNameOptions, getComponentName } from "../helpers/component-name";
+import { injectProps } from "../helpers/props";
 
 export type VuePluginOptionsInternal = ComponentNameOptions & {
   template?: "js" | "ts";

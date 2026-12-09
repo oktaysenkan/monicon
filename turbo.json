@@ -77,6 +77,10 @@
     "test": {
       "dependsOn": ["build"]
     },
+    "test:integration": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
     "lint": {},
     "clean": {
       "cache": false

@@ -62,85 +62,67 @@ All bundler packages depend on `@monicon/core` and provide seamless integration:
 
 ## Core Architecture
 
-The `@monicon/core` package is structured into four main components:
+The `@monicon/core` package has three public entry points:
+
+- `@monicon/core`: the **engine**, with `bootstrap()`, `createIntegration()`, the configuration types and the error contract
+- `@monicon/core/plugins`: the built-in plugins and the plugin types
+- `@monicon/core/loaders`: the built-in loaders and the loader types
+
+The engine is organized in four layers. Each layer only depends on the layers inside it, and a lint rule keeps it that way.
 
 <Mermaid
   chart={`
-graph LR
-    A[Bootstrap] --> B[Loaders]
-    A --> C[Plugins]
-    A --> D[Utils]
-    
-    B --> B1[Remote Collection]
-    B --> B2[Local Collection]
-    B --> B3[JSON Collection]
-    
-    C --> C0[Generic Plugin]
-    C --> C7[Clean Plugin]
-    C --> C8[Debugger Plugin]
-    
-    C0 --> P1[React Plugin]
-    C0 --> P2[Vue Plugin]
-    C0 --> P3[Svelte Plugin]
-    C0 --> P4[Qwik Plugin]
-    C0 --> P5[React Native Plugin]
-    C0 --> P6[SVG Plugin]
-    
-    D --> D1[Config Loader]
-    D --> D2[File System]
-    D --> D3[Icon Processor]
-    D --> D4[Plugin Loader]
-    D --> D5[SVG Utils]
-    
-    style A fill:#059669,stroke:#047857,color:#fff
-    style B fill:#2563eb,stroke:#1d4ed8,color:#fff
-    style C fill:#d97706,stroke:#b45309,color:#fff
+graph TD
+    S[Service] --> I[Infrastructure]
+    S --> A[Application]
+    I --> A
+    A --> D[Domain]
+    I --> D
+    S --> D
+
+    P[Plugins] -. types .-> A
+    L[Loaders] -. types .-> A
+
+    style S fill:#059669,stroke:#047857,color:#fff
+    style A fill:#2563eb,stroke:#1d4ed8,color:#fff
+    style I fill:#d97706,stroke:#b45309,color:#fff
     style D fill:#7c3aed,stroke:#6d28d9,color:#fff
 `}
 />
 
-### Components
+### Layers
 
-#### Bootstrap
+#### Domain
 
-Entry point that orchestrates the entire icon generation process. It:
+Pure logic without I/O: parsing icon names, building icons from Iconify icon sets (aliases, rotations, flips), turning SVG documents into icons, validating the configuration, and the errors and **issues** (skipped icons such as an unknown icon or collection) the engine produces.
 
-- Loads configuration
-- Processes icons
-- Runs plugins
-- Writes output files
+#### Application
 
-#### Loaders
+The **use cases** of a generation: collecting icons from Iconify and loaders, running the plugins and writing their files, generating, and reacting to config changes in watch mode. Use cases are Effects that require their dependencies, the **ports**, as Effect services: icon sets, the loader `fetch`, the config file and its watcher, and Effect's own `FileSystem`. They log with Effect's logger. The plugin and loader contracts live here too.
 
-Fetch icons from various sources:
+#### Infrastructure
 
-- **Remote Collection**: Fetch from Iconify CDN
-- **Local Collection**: Load from local file system
-- **JSON Collection**: Load from JSON files
+The adapters behind the ports, each a `Layer`: the Iconify client on Effect's `HttpClient`, with its retries and timeouts, the loader `fetch`, the config file loader (cosmiconfig and jiti) and watcher (chokidar), and the logger that sends Effect's log messages to the configured `logger`. Node's file system comes from `@effect/platform-node`.
 
-#### Plugins
+#### Service
 
-Transform raw SVG icons into framework-specific components:
+The `Monicon` service and `MoniconLive`, the layer that provides it with every adapter. `bootstrap()` runs it on one runtime for the process, in a scope that `stop()` closes, and with `createIntegration()` and `isMoniconError()` it forms the Promise API. `Monicon` serializes generations, so that two generations in one process never write the same files at once.
 
-- **Generic Plugin**: Base plugin providing file generation capabilities (used internally by framework plugins)
-- **React Plugin**: Generate React/JSX components (built on Generic Plugin)
-- **Vue Plugin**: Generate Vue SFC components (built on Generic Plugin)
-- **Svelte Plugin**: Generate Svelte components (built on Generic Plugin)
-- **Qwik Plugin**: Generate Qwik components (built on Generic Plugin)
-- **React Native Plugin**: Generate React Native components with react-native-svg (built on Generic Plugin)
-- **SVG Plugin**: Generate plain SVG files (built on Generic Plugin)
-- **Clean Plugin**: Clean output directories
-- **Debugger Plugin**: Debug icon generation
+### Plugins and Loaders
 
-#### Utils
+Built-in plugins and loaders are separate entry points that only depend on the engine's types. They are plain Promise-based functions, so a custom plugin or loader is written the same way as a built-in one. Every plugin hook and loader receives Monicon's `logger`; loaders also receive a `fetch` with Monicon's retries and timeout.
 
-Helper utilities for various operations:
+- **Plugins**: the Generic plugin and the framework plugins built on it (React, Vue, Svelte, Qwik, React Native, SVG), plus the Clean and Debugger plugins
+- **Loaders**: remote, local and JSON collections
 
-- **Config Loader**: Load and watch configuration files
-- **File System**: Handle file operations
-- **Icon Processor**: Process and transform icons
-- **Plugin Loader**: Load and execute plugins
-- **SVG Utils**: Parse and manipulate SVG content
+### A Generation
+
+1. Resolve and validate the configuration
+2. Collect icons from Iconify by name, from full Iconify collections and from loaders, in parallel. Skipped icons are logged as warnings
+3. Run the plugin hooks: `onPluginsLoad`, then `beforeGenerate`, `generate` and `afterGenerate` per plugin
+4. `beforeWriteFiles`, write the files, `afterWriteFiles`
+
+In watch mode, a config change cancels a running generation that hasn't reached step 4: its requests are aborted, started hooks and loaders are awaited, and no file is written. From step 4 on, the generation finishes before the next one starts.
 
 ## Plugin System
 
@@ -271,9 +253,10 @@ flowchart TD
 ### How Bundler Plugins Work
 
 1. **Initialize**: Plugin is loaded by the bundler during startup
-2. **Load Config**: Load Monicon configuration from `monicon.config.ts`
+2. **Start**: Start Monicon once through `createIntegration()`, which loads `monicon.config.ts` and generates the icons
 3. **Watch**: Watch the config file for changes
-4. **Generate**: When changes are detected, trigger icon generation via `bootstrap()`
+4. **Generate**: When changes are detected, generate the icons again
+5. **Stop**: Close the watcher when the bundler shuts down
 
 ## Data Flow Example
 
@@ -285,21 +268,20 @@ sequenceDiagram
     participant User
     participant CLI
     participant Bootstrap
-    participant Loader
-    participant IconProcessor
+    participant Iconify
+    participant Domain
     participant ReactPlugin
     participant FileSystem
     
     User->>CLI: npx @monicon/cli generate
     CLI->>Bootstrap: bootstrap(config)
-    Bootstrap->>Loader: Load icons ["mdi:home"]
-    Loader->>Loader: Fetch from Iconify CDN
-    Loader-->>Bootstrap: Raw SVG data
+    Bootstrap->>Iconify: Fetch the icon set of "mdi" with "home"
+    Iconify-->>Bootstrap: Icon set
     
-    Bootstrap->>IconProcessor: Process icons
-    IconProcessor->>IconProcessor: Parse SVG
-    IconProcessor->>IconProcessor: Normalize dimensions
-    IconProcessor-->>Bootstrap: Processed icons
+    Bootstrap->>Domain: Build the icons
+    Domain->>Domain: Resolve aliases and transformations
+    Domain->>Domain: Create the SVG
+    Domain-->>Bootstrap: Icons
     
     Bootstrap->>ReactPlugin: generate(icons)
     ReactPlugin->>ReactPlugin: Transform to JSX
@@ -332,7 +314,11 @@ The plugin system allows users to create custom transformations and integrations
 
 ### 4. Type Safe
 
-Full TypeScript support with exported types for configuration and plugins.
+Full TypeScript support with exported types for configuration, plugins, loaders and errors.
+
+### 5. Named Errors
+
+Every error that stops a generation has a stable name and fields; see [Errors](/docs/errors).
 
 ## Examples
 

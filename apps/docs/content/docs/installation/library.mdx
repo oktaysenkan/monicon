@@ -58,13 +58,55 @@ import { MoniconConfig } from "@monicon/core";
 
 ### Configuration Options
 
-| Option        | Type                                 | Default | Description                                                                       |
-| ------------- | ------------------------------------ | ------- | --------------------------------------------------------------------------------- |
-| `icons`       | `string[]`                           | `[]`    | Array of individual icon names to load (e.g., `["mdi:home", "feather:activity"]`) |
-| `collections` | `string[]`                           | `[]`    | Array of complete icon collections to load (e.g., `["lucide", "heroicons"]`)      |
-| `plugins`     | `MoniconPlugin[]`                    | `[]`    | Array of plugins to process icons                                                 |
-| `loaders`     | `Record<string, ReturnType<Loader>>` | `{}`    | Custom loaders for loading icons from different sources                           |
-| `watch`       | `boolean`                            | `false` | Enable watch mode to automatically regenerate icons on config changes             |
+| Option              | Type                                 | Default   | Description                                                                                       |
+| ------------------- | ------------------------------------ | --------- | ------------------------------------------------------------------------------------------------- |
+| `icons`             | `string[]`                           | `[]`      | Array of individual icon names to load (e.g., `["mdi:home", "feather:activity"]`)                 |
+| `collections`       | `string[]`                           | `[]`      | Array of complete icon collections to load (e.g., `["lucide", "heroicons"]`)                      |
+| `plugins`           | `MoniconPlugin[]`                    | `[]`      | Array of plugins to process icons                                                                 |
+| `loaders`           | `Record<string, ReturnType<Loader>>` | `{}`      | Custom loaders for loading icons from different sources                                           |
+| `watch`             | `boolean`                            | `false`   | Enable watch mode to automatically regenerate icons on config changes                             |
+| `network`           | `{ retries?: number; timeout?: number }` | see below | Retries and timeout of the requests to Iconify and of the loader `fetch`                     |
+| `logger`            | `MoniconLogger`                      | console   | Where Monicon's messages go, see [Logger](#logger)                                                |
+| `requireConfigFile` | `boolean`                            | `false`   | Fail with `ConfigFileNotFoundError` when no [config file](#config-file-formats) exists           |
+
+Monicon checks the merged configuration before generating. A field of the wrong type, such as `icons: "mdi:home"`, fails with an [`InvalidConfigError`](/docs/errors) that names the field and the type it expects.
+
+### Network
+
+Requests to Iconify are retried after a network error, a timeout, a `5xx` or a `429`, with an exponential backoff (250 ms, then 500 ms). A `404` and other `4xx` responses are not retried; an unknown collection is skipped with a warning.
+
+| Option    | Default                                                       | Description                                                       |
+| --------- | ------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `retries` | `2`                                                           | Retries after the first attempt. `0` turns retries off.           |
+| `timeout` | `15000` for icons by name, `120000` for full collections (ms) | Timeout of each attempt. When set, it applies to both kinds.      |
+
+```ts twoslash title="monicon.config.ts"
+import { MoniconConfig } from "@monicon/core";
+
+export default {
+  collections: ["fluent-emoji"],
+  // A 100 MB collection on a slow connection needs more time
+  network: { retries: 3, timeout: 300_000 },
+} satisfies MoniconConfig;
+```
+
+### Logger
+
+By default Monicon writes to the console, prefixing each message with `[Monicon]`. Pass a `logger` with `info`, `warn` and `error` methods to send the messages somewhere else. A custom logger receives the messages without the prefix, and the console stays silent. It is also passed to plugins and loaders.
+
+```ts twoslash title="scripts/generate-icons.ts"
+import { bootstrap, type MoniconLogger } from "@monicon/core";
+
+const logger: MoniconLogger = {
+  info: (message) => process.stdout.write(`icons: ${message}\n`),
+  warn: (message) => process.stderr.write(`icons: ${message}\n`),
+  error: (message, error) => process.stderr.write(`icons: ${message} ${String(error ?? "")}\n`),
+};
+
+await bootstrap({ icons: ["mdi:home"], logger });
+```
+
+A `logger` passed to `bootstrap()` replaces the one in the config file.
 
 ## Using with Config File
 
@@ -92,6 +134,27 @@ export default {
   ],
 } satisfies MoniconConfig;
 ```
+
+### Config file formats
+
+Monicon looks for its config in the working directory, then in each directory above it, and uses the first it finds:
+
+| File                                    | Format                                                                 |
+| --------------------------------------- | ---------------------------------------------------------------------- |
+| `package.json`                          | A `monicon` key holding the config                                     |
+| `.moniconrc`, `.config/moniconrc`       | JSON or YAML                                                           |
+| `.moniconrc.*`, `.config/moniconrc.*`   | Any extension below                                                    |
+| `monicon.config.*`                      | Any extension below                                                    |
+
+| Extension             | Read as                                                                        |
+| --------------------- | ------------------------------------------------------------------------------ |
+| `.ts`, `.mts`, `.cts` | TypeScript, with no build step                                                 |
+| `.js`                 | CommonJS, or an ES module in a package with `"type": "module"`                 |
+| `.mjs`, `.cjs`        | ES module, CommonJS                                                            |
+| `.json`               | JSON                                                                           |
+| `.yaml`, `.yml`       | YAML. Plugins and loaders are functions, so a JSON or YAML config can't use them |
+
+In watch mode, every format is read again when the file changes.
 
 ## Integration Examples
 
@@ -154,18 +217,75 @@ await bootstrap({
 
 ### Watch Mode for Development
 
-Use watch mode during development:
+Use watch mode during development. `bootstrap()` resolves after the first generation, to a handle whose `stop()` closes the config watcher:
 
 ```ts twoslash title="scripts/dev.ts"
 import { bootstrap } from "@monicon/core";
 import { react } from "@monicon/core/plugins";
 
 // Generate icons with watch mode
-await bootstrap({
+const monicon = await bootstrap({
   icons: ["mdi:home", "feather:activity"],
   plugins: [react({ outputPath: "src/components/icons" })],
   watch: true,
 });
 
 console.log("Icon generator running in watch mode...");
+
+process.once("SIGINT", async () => {
+  await monicon.stop();
+  process.exit(0);
+});
+```
+
+When the config file changes while a generation is still collecting icons, that generation is cancelled and a new one starts. A generation that has started writing files (from `beforeWriteFiles` on) always finishes first.
+
+`stop()` closes the watcher, cancels a running generation that hasn't started writing files, and resolves when everything has settled. It is safe to call twice, and does nothing when watch mode is off.
+
+#### When a generation fails
+
+In watch mode a failed generation never stops the watch, and the previously generated icons stay. Monicon logs the error and tries again:
+
+- on the next change of the config file, whatever the error;
+- on its own when a request to Iconify or a loader failed: after 5 seconds, then waiting twice as long each time, up to a minute, until it succeeds or the config changes.
+
+This holds for the first generation too: a dev server started offline gets its icons once the network is back. `bootstrap()` then still resolves, after logging the error. It rejects only when nothing would try again: the first generation failed for another reason, such as an invalid icon name, and there is no config file to watch.
+
+## Handling Errors
+
+`bootstrap()` rejects with a named error when a generation fails (in watch mode, only in the case [above](#when-a-generation-fails)). Check it with `isMoniconError()` and branch on its `name`; see [Errors](/docs/errors) for the full list.
+
+```ts twoslash title="scripts/generate-icons.ts"
+import { bootstrap, isMoniconError } from "@monicon/core";
+
+try {
+  await bootstrap({ icons: ["mdi:home"] });
+} catch (error) {
+  if (isMoniconError(error) && error.name === "IconSetFetchError") {
+    console.error(`Iconify failed with status ${error.status}: ${error.url}`);
+  }
+  throw error;
+}
+```
+
+## Writing an Integration
+
+To start Monicon from a build tool, use `createIntegration()`. It starts Monicon once and shares the running start between callers; after a failed start, the next call tries again. Call `stop()` when the build tool shuts down:
+
+```ts twoslash title="my-bundler-plugin.ts"
+import { createIntegration, type MoniconConfig } from "@monicon/core";
+
+export const myBundlerPlugin = (options?: MoniconConfig) => {
+  const monicon = createIntegration(options);
+
+  return {
+    // `watch` is a default: the user's options win
+    async onBuildStart(isWatching: boolean) {
+      await monicon.start({ watch: isWatching });
+    },
+    async onClose() {
+      await monicon.stop();
+    },
+  };
+};
 ```

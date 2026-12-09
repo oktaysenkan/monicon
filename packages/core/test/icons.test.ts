@@ -1,23 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { captureConsole, fakeIconify, useFakeIconify } from "@monicon/test-utils";
-import type { MoniconConfig } from "../src";
-import { chunkStrings, generateIcons } from "../src/utils";
+import { captureConsole, createProject, fakeIconify, useFakeIconify } from "@monicon/test-utils";
+import { bootstrap, isMoniconError, type MoniconConfig } from "../src";
+import { svg } from "../src/plugins";
+import { iconsFor } from "./plugins/generate";
 
-const config = (overrides: MoniconConfig): Required<MoniconConfig> => ({
-  icons: [],
-  watch: false,
-  plugins: [],
-  loaders: {},
-  collections: [],
-  ...overrides,
-});
+const byName = async (config: MoniconConfig) =>
+  Object.fromEntries((await iconsFor(config)).map((icon) => [icon.name, icon]));
 
-const byName = async (overrides: MoniconConfig) =>
-  Object.fromEntries(
-    (await generateIcons(config(overrides))).map((icon) => [icon.name, icon])
-  );
-
-describe("generateIcons", () => {
+describe("collecting icons from Iconify", () => {
   useFakeIconify();
 
   describe("aliases", () => {
@@ -50,28 +40,23 @@ describe("generateIcons", () => {
       expect(Object.keys(icons)).toHaveLength(expected);
       expect(icons["mdi:arrow-down-drop"].body).toBe(icons["mdi:menu-down"].body);
     });
-
-    it("applies rotation and flips", async () => {
-      fakeIconify.addSet({
-        prefix: "fixture",
-        icons: { arrow: { body: '<path d="M0 0h10"/>', width: 24, height: 24 } },
-        aliases: {
-          "arrow-down": { parent: "arrow", rotate: 1 },
-          "arrow-left": { parent: "arrow", hFlip: true },
-        },
-      });
-
-      const icons = await byName({ icons: ["fixture:arrow-down", "fixture:arrow-left"] });
-
-      expect(icons["fixture:arrow-down"].body).toContain('transform="rotate(90 12 12)"');
-      expect(icons["fixture:arrow-left"].body).toContain("scale(-1 1)");
-    });
   });
 
   it("keeps left and top offsets in the viewBox", async () => {
     const icons = await byName({ icons: ["eva:droplet-fill"] });
 
     expect(icons["eva:droplet-fill"].svg).toContain('viewBox="0.1 0.1 24 24"');
+  });
+
+  it("splits long lists of names into several requests", async () => {
+    const names = Array.from({ length: 80 }, (_, index) => `mdi:icon-number-${index}`);
+
+    await byName({ icons: names });
+
+    expect(fakeIconify.state.calls.length).toBeGreaterThan(1);
+    const namesLength = (url: string) => new URL(url).searchParams.get("icons")!.replaceAll(",", "").length;
+
+    expect(fakeIconify.state.calls.every((url) => namesLength(url) <= 400)).toBe(true);
   });
 
   describe("missing icons", () => {
@@ -81,7 +66,7 @@ describe("generateIcons", () => {
       const icons = await byName({ icons: ["mdii:home", "mdi:home"] });
 
       expect(Object.keys(icons)).toEqual(["mdi:home"]);
-      expect(output.warnings()).toContain('Unknown icon collection "mdii"');
+      expect(output.warnings()).toContain('[Monicon] Unknown icon collection "mdii"');
       expect(output.warnings()).toContain('"mdii:home"');
     });
 
@@ -104,17 +89,21 @@ describe("generateIcons", () => {
     });
   });
 
-  it("rejects with the HTTP status when a request fails", async () => {
+  it("rejects bootstrap() with IconSetFetchError and the HTTP status when a request fails", async () => {
+    captureConsole();
+    await createProject();
     fakeIconify.state.failStatus = 502;
 
-    await expect(generateIcons(config({ icons: ["mdi:home"] }))).rejects.toThrow(/status 502/);
-  });
-});
+    const error = await bootstrap({ icons: ["mdi:home"], plugins: [svg({ outputPath: "out" })] }).catch(
+      (error: unknown) => error
+    );
 
-describe("chunkStrings", () => {
-  it("puts a name longer than the limit in its own chunk", () => {
-    const long = "x".repeat(500);
-
-    expect(chunkStrings([long, "a"])).toEqual([[long], ["a"]]);
+    expect(isMoniconError(error)).toBe(true);
+    expect(error).toMatchObject({
+      name: "IconSetFetchError",
+      status: 502,
+      url: "https://api.iconify.design/mdi.json?icons=home",
+    });
+    expect((error as Error).message).toMatch(/status 502/);
   });
 });

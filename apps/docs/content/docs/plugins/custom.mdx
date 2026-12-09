@@ -233,6 +233,7 @@ Available in `generate`, `beforeGenerate`, and `afterGenerate` hooks.
 - **`icons`** - Array of icons being processed
 - **`configUpdated`** - Whether the config file was updated
 - **`configFilePath`** - Path to the Monicon config file
+- **`logger`** - Monicon's logger; use it instead of the console so your messages follow the user's logger
 
 ### `MoniconPluginLoadContext`
 
@@ -241,6 +242,7 @@ Available in `onPluginsLoad` hook.
 - **`plugins`** - Array of loaded plugin names
 - **`configUpdated`** - Whether the config file was updated
 - **`configFilePath`** - Path to the Monicon config file
+- **`logger`** - Monicon's logger; use it instead of the console so your messages follow the user's logger
 
 ### `MoniconPluginWriteFilesContext`
 
@@ -249,6 +251,33 @@ Available in `beforeWriteFiles` and `afterWriteFiles` hooks.
 - **`files`** - Array of files to be written or that were written
 - **`configUpdated`** - Whether the config file was updated
 - **`configFilePath`** - Path to the Monicon config file
+- **`logger`** - Monicon's logger; use it instead of the console so your messages follow the user's logger
+
+## Errors
+
+A hook that throws or rejects fails the generation with a `PluginError` that names your plugin and the hook. When it happens before `beforeWriteFiles`, no file is written.
+
+## Component Names
+
+`getComponentName` turns an icon into the component name the built-in plugins use (`mdi:home` with the suffix `Icon` becomes `MdiHomeIcon`), so your components are named the same way:
+
+```ts twoslash title="component-plugin.ts"
+import path from "path";
+import { getComponentName, type MoniconPlugin } from "@monicon/core/plugins";
+
+export const componentPlugin: MoniconPlugin<void> = () => (payload) => ({
+  name: "component-plugin",
+  generate: () =>
+    payload.icons.map((icon) => {
+      const name = getComponentName(icon, { suffix: "Icon" });
+
+      return {
+        path: path.join("src/icons", `${name}.js`),
+        content: `export const ${name} = ${JSON.stringify(icon.svg)};`,
+      };
+    }),
+});
+```
 
 ## Using with Generic Plugin
 

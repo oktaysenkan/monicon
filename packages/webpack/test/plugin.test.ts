@@ -40,3 +40,44 @@ describe("webpack plugin", () => {
     expect(stats?.toJson().errors).toEqual([]);
   });
 });
+
+describe("webpack plugin shutdown", () => {
+  useFakeIconify();
+
+  it("stops watching the config when the compiler closes", async () => {
+    captureConsole();
+    const config = (icons: string[]) => `module.exports = { icons: ${JSON.stringify(icons)} };`;
+    const project = await createProject({
+      "src/index.js": 'import home from "./icons/mdi/home.js";\nconsole.log(home);',
+      "monicon.config.js": config(["mdi:home"]),
+    });
+
+    const compiler = webpack({
+      mode: "production",
+      context: project.path,
+      entry: "./src/index.js",
+      output: { path: path.join(project.path, "dist") },
+      plugins: [
+        new MoniconPlugin({
+          watch: true,
+          plugins: [
+            generic({
+              outputPath: "src/icons",
+              extension: "js",
+              content: (icon) => `export default ${JSON.stringify(icon.svg)};`,
+            }),
+          ],
+        }),
+      ],
+    })!;
+
+    await promisify(compiler.run.bind(compiler))();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await promisify(compiler.close.bind(compiler))();
+
+    await project.writeFile("monicon.config.js", config(["mdi:home", "mdi:account"]));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
+    expect(await project.exists("src/icons/mdi/account.js")).toBe(false);
+  });
+});

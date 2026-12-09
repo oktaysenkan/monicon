@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { captureConsole } from "@monicon/test-utils";
 import type { Icon } from "../../src";
 import { generic, getIconFilePath } from "../../src/plugins";
-import { generateFiles } from "./generate";
+import { generateFiles, recordingLogger } from "./generate";
 
 const icon = (name: string): Icon => ({
   name,
@@ -22,8 +21,8 @@ describe("generic plugin", () => {
     expect(files).toEqual({ "out/mdi/home.txt": "mdi:home", "out/lucide/heart.txt": "lucide:heart" });
   });
 
-  it("skips an icon without content and warns about it", async () => {
-    const output = captureConsole();
+  it("skips an icon without content and warns about it through the context's logger", async () => {
+    const { logger, messages } = recordingLogger();
 
     const files = await generateFiles(
       generic({
@@ -31,17 +30,33 @@ describe("generic plugin", () => {
         outputPath: "out",
         content: (icon) => (icon.name === "mdi:home" ? "" : icon.svg),
       }),
-      [icon("mdi:home"), icon("mdi:account")]
+      [icon("mdi:home"), icon("mdi:account")],
+      logger
     );
 
     expect(Object.keys(files)).toEqual(["out/mdi/account.svg"]);
-    expect(output.warnings()).toContain('No content found for icon "mdi:home"');
+    expect(messages("warn")).toEqual(['No content found for icon "mdi:home" in "g" plugin']);
+  });
+
+  it("rejects when the content function throws", async () => {
+    const cause = new Error("template failed");
+
+    await expect(
+      generateFiles(
+        generic({
+          outputPath: "out",
+          content: () => {
+            throw cause;
+          },
+        }),
+        [icon("mdi:home")],
+        recordingLogger().logger
+      )
+    ).rejects.toBe(cause);
   });
 
   it("skips every icon when no content option is given", async () => {
-    captureConsole();
-
-    const files = await generateFiles(generic({ outputPath: "out" }), [icon("mdi:home")]);
+    const files = await generateFiles(generic({ outputPath: "out" }), [icon("mdi:home")], recordingLogger().logger);
 
     expect(files).toEqual({});
   });
