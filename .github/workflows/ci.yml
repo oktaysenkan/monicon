@@ -23,5 +23,35 @@ jobs:
       - name: Build all packages and apps
         run: yarn build
 
+      - name: Lint
+        run: yarn lint
+
       - name: Test
         run: yarn test
+
+      - name: Integration tests
+        run: yarn test:integration
+
+  # The build job runs on .nvmrc's Node.js; this one on the oldest the packages support, as their
+  # "engines" field says, and the newest
+  node-versions:
+    name: Test on Node.js ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['22.19', 26]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Setup
+        uses: ./.github/actions/setup
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Test
+        run: yarn test
+
+      - name: Integration tests
+        run: yarn test:integration
