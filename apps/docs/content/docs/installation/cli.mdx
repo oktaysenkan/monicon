@@ -94,8 +94,18 @@ You can add the CLI to your `package.json` scripts for easy access:
 ```json title="package.json"
 {
   "scripts": {
-    "dev": "npx @monicon/cli generate --watch && next dev",
+    "dev": "npx @monicon/cli generate && next dev",
     "build": "npx @monicon/cli generate && next build"
+  }
+}
+```
+
+Watch mode keeps running until you stop it, so a command chained after it with `&&` never starts. To regenerate icons while the dev server runs, start both side by side, for example with [concurrently](https://www.npmjs.com/package/concurrently):
+
+```json title="package.json"
+{
+  "scripts": {
+    "dev": "concurrently \"npx @monicon/cli generate --watch\" \"next dev\""
   }
 }
 ```
