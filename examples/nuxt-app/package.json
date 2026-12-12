@@ -19,8 +19,8 @@
     "@nuxt/eslint": "^1.17.0",
     "eslint": "^10.17.0",
     "eslint-config-prettier": "catalog:",
-    "nuxt": "^3.21.11",
+    "nuxt": "^4.7.1",
     "vue": "catalog:",
-    "vue-router": "^4.6.5"
+    "vue-router": "^5.7.1"
   }
 }

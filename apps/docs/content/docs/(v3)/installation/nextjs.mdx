@@ -73,6 +73,21 @@ export default nextConfig;
   when your config changes.
 </Callout>
 
+### 3. Build with webpack
+
+Next.js 16 builds with Turbopack by default, which doesn't run webpack plugins. Pass `--webpack` to use webpack and Monicon's plugin:
+
+```json title="package.json"
+{
+  "scripts": {
+    "dev": "next dev --webpack",
+    "build": "next build --webpack"
+  }
+}
+```
+
+With Next.js 15 or older, webpack is the default and the scripts need no flag.
+
 ## Usage
 
 After configuration, Monicon will automatically generate React components for your icons. You can import and use them in your components:

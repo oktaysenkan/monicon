@@ -40,7 +40,7 @@
   },
   "dependencies": {
     "@monicon/core": "workspace:*",
-    "@nuxt/kit": "^3.21.11",
+    "@nuxt/kit": "catalog:",
     "@nuxt/schema": "catalog:"
   }
 }

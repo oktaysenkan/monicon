@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import type { IntermediateConfigT } from "metro-config";
+import type { MetroConfig } from "metro-config";
 import { describe, expect, it, vi } from "vitest";
 import {
   captureConsole,
@@ -10,7 +10,7 @@ import {
 } from "@monicon/test-utils";
 import { withMonicon } from "../src";
 
-const metroConfig = {} as IntermediateConfigT;
+const metroConfig: MetroConfig = {};
 
 const waitFor = (check: () => string, text: string) =>
   vi.waitFor(() => expect(check()).toContain(text), { timeout: 5_000 });

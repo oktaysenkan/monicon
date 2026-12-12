@@ -11,8 +11,8 @@ export const frameworks: Framework[] = [
     config: "monicon.config.ts",
     output: "components/icons",
     extension: ".tsx",
-    build: { bin: "next", args: ["build"] },
-    dev: { bin: "next", args: ["dev", "--port", "4310"] },
+    build: { bin: "next", args: ["build", "--webpack"] },
+    dev: { bin: "next", args: ["dev", "--webpack", "--port", "4310"] },
     devPage: "http://localhost:4310/",
   },
   {

@@ -3,27 +3,27 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "next dev --webpack",
+    "build": "next build --webpack",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint ."
   },
   "dependencies": {
-    "next": "^14.2.35",
-    "react": "catalog:react18",
-    "react-dom": "catalog:react18",
-    "react-native-web": "~0.19.13"
+    "next": "16.5.1",
+    "react": "catalog:react19",
+    "react-dom": "catalog:react19",
+    "react-native-web": "^0.21.4"
   },
   "devDependencies": {
     "@monicon/core": "workspace:*",
     "@monicon/typescript-config": "workspace:*",
     "@monicon/webpack": "workspace:*",
     "@types/node": "catalog:",
-    "@types/react": "catalog:react18",
-    "@types/react-dom": "catalog:react18",
-    "babel-plugin-react-native-web": "^0.19.13",
-    "eslint": "^8.57.1",
-    "eslint-config-next": "^14.2.35",
+    "@types/react": "catalog:react19",
+    "@types/react-dom": "catalog:react19",
+    "babel-plugin-react-native-web": "^0.21.4",
+    "eslint": "catalog:",
+    "eslint-config-next": "16.5.1",
     "typescript": "catalog:"
   }
 }

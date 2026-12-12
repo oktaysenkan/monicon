@@ -70,12 +70,16 @@ export default defineConfig({
 
 After configuration, Monicon will automatically generate Svelte components for your icons. You can import and use them in your routes and components:
 
+<Callout type="info">
+  SvelteKit 3 imports from `src/lib` through `#lib`. With SvelteKit 2, use `$lib` instead.
+</Callout>
+
 ```svelte title="src/routes/+page.svelte"
 <script>
-  import BadgeCheckIcon from "$lib/components/icons/lucide/badge-check.svelte";
-  import CloudDownloadIcon from "$lib/components/icons/lucide/cloud-download.svelte";
-  import HomeIcon from "$lib/components/icons/mdi/home.svelte";
-  import ActivityIcon from "$lib/components/icons/feather/activity.svelte";
+  import BadgeCheckIcon from "#lib/components/icons/lucide/badge-check.svelte";
+  import CloudDownloadIcon from "#lib/components/icons/lucide/cloud-download.svelte";
+  import HomeIcon from "#lib/components/icons/mdi/home.svelte";
+  import ActivityIcon from "#lib/components/icons/feather/activity.svelte";
 </script>
 
 <main class="flex h-screen items-center justify-center gap-4">

@@ -1,12 +1,15 @@
-import type { IntermediateConfigT } from "metro-config";
 import { bootstrap, MoniconConfig } from "@monicon/core";
 
 const isDevelopmentMode = () => process.env.NODE_ENV === "development";
 
-export const withMonicon = (
-  metroConfig: IntermediateConfigT,
+/**
+ * Starts generating the icons and returns the Metro config unchanged. Generic over the config, so
+ * the config type of any Metro version passes through.
+ */
+export const withMonicon = <Config extends object>(
+  metroConfig: Config,
   config?: MoniconConfig,
-): IntermediateConfigT => {
+): Config => {
   bootstrap({
     ...(isDevelopmentMode() ? { watch: true } : {}),
     ...config,

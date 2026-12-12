@@ -4,7 +4,7 @@ import { debuggerPlugin, clean, svelte } from '@monicon/core/plugins';
 //   loadLocalCollection,
 //   loadRemoteCollection,
 // } from "@monicon/core/loaders";
-import { MoniconConfig } from '@monicon/core';
+import type { MoniconConfig } from '@monicon/core';
 
 export default {
 	icons: [

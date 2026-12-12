@@ -42,7 +42,7 @@
     "prettier": "catalog:",
     "typescript": "5.9.3",
     "undici": "^8.14.1",
-    "vite": "catalog:",
+    "vite": "^7.3.8",
     "vite-tsconfig-paths": "catalog:"
   }
 }

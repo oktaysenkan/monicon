@@ -9,16 +9,17 @@ catalog:
   "@eslint/js": "^9.39.5"
   "@iconify/json": "^2.2.568"
   "@iconify/utils": "^2.3.0"
-  "@nuxt/schema": "^3.21.11"
-  "@rspack/core": "^1.7.12"
+  "@nuxt/kit": "^4.7.1"
+  "@nuxt/schema": "^4.7.1"
+  "@rspack/core": "^2.3.7"
   "@types/node": "^22.20.8"
   "@types/semver": "^7.8.0"
   esbuild: "^0.28.2"
   eslint: "^9.39.5"
-  eslint-config-prettier: "^9.1.2"
-  globals: "^15.15.0"
+  eslint-config-prettier: "^10.2.0"
+  globals: "^17.15.0"
   jsdom: "^26.1.0"
-  metro-config: "^0.80.12"
+  metro-config: "^0.87.3"
   postcss: "^8.5.35"
   prettier: "^3.10.2"
   rollup: "^4.70.2"
@@ -27,7 +28,7 @@ catalog:
   tsup: "^9.0.0"
   typescript: "^6.0.3"
   typescript-eslint: "^8.75.0"
-  vite: "^6.4.6"
+  vite: "^8.4.2"
   vite-tsconfig-paths: "^4.3.2"
   vitest: "^5.1.2"
   vue: "^3.5.47"
@@ -49,13 +50,6 @@ catalogs:
 # and vite's types would then exist twice
 overrides:
   "@types/node": "catalog:"
-
-# Dependencies a package uses without declaring them
-packageExtensions:
-  # expo-router 4 requires query-string, which older @react-navigation/core versions brought along
-  expo-router@4:
-    dependencies:
-      query-string: "^7.1.3"
 
 # What dependencies may do: run their build scripts, install agent skills
 permissions:
