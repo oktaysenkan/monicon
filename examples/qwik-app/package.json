@@ -29,20 +29,20 @@
     "clean": "rm -rf dist"
   },
   "devDependencies": {
-    "@builder.io/qwik": "^1.9.1",
-    "@builder.io/qwik-city": "^1.9.1",
+    "@builder.io/qwik": "catalog:",
+    "@builder.io/qwik-city": "^1.20.5",
     "@monicon/core": "workspace:*",
-    "@types/eslint": "8.56.10",
-    "@types/node": "20.14.11",
-    "@typescript-eslint/eslint-plugin": "7.16.1",
-    "@typescript-eslint/parser": "7.16.1",
-    "eslint": "8.57.0",
-    "eslint-plugin-qwik": "^1.9.1",
-    "prettier": "3.3.3",
     "@monicon/vite": "workspace:*",
-    "typescript": "5.4.5",
-    "undici": "*",
-    "vite": "^6.0.2",
-    "vite-tsconfig-paths": "^4.2.1"
+    "@types/eslint": "8.56.12",
+    "@types/node": "catalog:",
+    "@typescript-eslint/eslint-plugin": "7.18.0",
+    "@typescript-eslint/parser": "7.18.0",
+    "eslint": "8.57.1",
+    "eslint-plugin-qwik": "^1.20.5",
+    "prettier": "catalog:",
+    "typescript": "5.9.3",
+    "undici": "^8.14.1",
+    "vite": "catalog:",
+    "vite-tsconfig-paths": "catalog:"
   }
 }

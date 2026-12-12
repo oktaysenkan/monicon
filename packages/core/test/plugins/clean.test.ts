@@ -1,5 +1,6 @@
+import path from "path";
 import { vol } from "memfs";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clean } from "../../src/plugins";
 
 vi.mock("fs");
@@ -16,10 +17,13 @@ const runClean = (options: Parameters<typeof clean>[0]) =>
 const remainingFiles = () =>
   Object.entries(vol.toJSON(process.cwd(), undefined, true))
     .filter(([, content]) => content !== null)
-    .map(([file]) => file);
+    .map(([file]) => path.relative(process.cwd(), file));
 
 describe("clean plugin", () => {
   beforeEach(() => {
+    // memfs resolves relative paths against its own root, "/": glob, which scans `process.cwd()`,
+    // has to see the same directory
+    vi.spyOn(process, "cwd").mockReturnValue("/");
     vol.reset();
     vol.fromJSON(
       {
@@ -29,6 +33,10 @@ describe("clean plugin", () => {
       },
       process.cwd(),
     );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it("removes the directories and files matching its patterns", async () => {

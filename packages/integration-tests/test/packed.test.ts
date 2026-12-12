@@ -249,13 +249,18 @@ beforeAll(() => {
   tarballs = Object.fromEntries(
     Object.keys(packages).map((name) => {
       const folder = path.join(repoRoot, "packages", name);
+      // pnpm packs what `pnpm publish` releases: `workspace:` and `catalog:` replaced by versions.
+      // It prints the tarball's path last.
       const tarball = run(
-        "npm",
-        ["pack", "--pack-destination", packDir, "--silent"],
+        "pnpm",
+        ["pack", "--pack-destination", packDir],
         folder,
-      ).trim();
+      )
+        .trim()
+        .split("\n")
+        .at(-1)!;
 
-      return [`@monicon/${name}`, path.join(packDir, tarball)];
+      return [`@monicon/${name}`, tarball];
     }),
   );
 }, 120_000);

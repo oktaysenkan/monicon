@@ -31,7 +31,10 @@ export default defineConfig({
       },
       transformers: [
         ...(rehypeCodeDefaultOptions.transformers ?? []),
-        transformerTwoslash(),
+        transformerTwoslash({
+          // TypeScript 6 loads no global types by default: the samples use Node's
+          twoslashOptions: { compilerOptions: { types: ["node"] } },
+        }),
       ],
       // important: Shiki doesn't support lazy loading languages for codeblocks in Twoslash popups
       // make sure to define them first (e.g. the common ones)

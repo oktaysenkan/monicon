@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import pkg from "../package.json" assert { type: "json" };
+import pkg from "../package.json" with { type: "json" };
 import cac from "cac";
 import { bootstrap, isMoniconError } from "@monicon/core";
 import { add, type AddOptions } from "./add";

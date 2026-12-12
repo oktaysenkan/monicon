@@ -30,7 +30,8 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "clean": "rm -rf dist",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
     "vite": "^4.0.0-0 || ^5.0.0-0 || ^6.0.0-0 || ^7.0.0-0 || ^8.0.0-0"
@@ -38,11 +39,13 @@
   "devDependencies": {
     "@monicon/test-utils": "workspace:*",
     "@monicon/typescript-config": "workspace:*",
-    "semver": "^7.6.3",
-    "tsup": "^8.0.1",
-    "typescript": "^5.6.2",
-    "vite": "^6.0.2",
-    "vitest": "^5.1.2"
+    "@types/node": "catalog:",
+    "@types/semver": "catalog:",
+    "semver": "catalog:",
+    "tsup": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:"
   },
   "dependencies": {
     "@monicon/core": "workspace:*"

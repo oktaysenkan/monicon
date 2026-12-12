@@ -11,17 +11,17 @@
   "dependencies": {
     "@tanstack/react-router": "^1.171.0",
     "@tanstack/react-start": "^1.170.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react": "catalog:react19",
+    "react-dom": "catalog:react19"
   },
   "devDependencies": {
     "@monicon/core": "workspace:*",
     "@monicon/vite": "workspace:*",
-    "@types/node": "^20.10.6",
-    "@types/react": "^19.3.3",
-    "@types/react-dom": "^19.3.0",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:react19",
+    "@types/react-dom": "catalog:react19",
     "@vitejs/plugin-react": "^6.3.1",
-    "typescript": "^5.6.2",
+    "typescript": "catalog:",
     "vite": "^8.4.2"
   }
 }

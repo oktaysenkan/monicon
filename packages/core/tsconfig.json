@@ -1,7 +1,7 @@
 {
   "extends": "@monicon/typescript-config/react-native-library",
   "include": ["."],
-  "exclude": ["dist", "build", "node_modules"],
+  "exclude": ["dist", "build", "node_modules", "__mocks__"],
   "compilerOptions": {
     "strict": true,
     "target": "ESNext",

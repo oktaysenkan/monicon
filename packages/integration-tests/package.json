@@ -4,7 +4,8 @@
   "private": true,
   "description": "Runs each example app's real bundler in build and dev mode",
   "scripts": {
-    "test:integration": "vitest run"
+    "test:integration": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
@@ -19,14 +20,14 @@
     "@monicon/typescript-config": "workspace:*",
     "@monicon/vite": "workspace:*",
     "@monicon/webpack": "workspace:*",
-    "@nuxt/schema": "^3.11.2",
-    "@types/node": "^20.10.6",
-    "esbuild": "^0.21.4",
-    "metro-config": "^0.80.12",
-    "rollup": "^4.24.0",
-    "typescript": "^5.6.2",
-    "vite": "^6.0.2",
-    "vitest": "^5.1.2",
-    "webpack": "^5.0.0"
+    "@nuxt/schema": "catalog:",
+    "@types/node": "catalog:",
+    "esbuild": "catalog:",
+    "metro-config": "catalog:",
+    "rollup": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vitest": "catalog:",
+    "webpack": "catalog:"
   }
 }

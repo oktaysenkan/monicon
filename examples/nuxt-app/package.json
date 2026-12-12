@@ -8,7 +8,7 @@
     "dev": "nuxt dev --port 3001",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "lint": "eslint --ext .ts,.vue,.cjs .",
+    "lint": "eslint .",
     "prepare": "nuxt prepare"
   },
   "dependencies": {
@@ -16,12 +16,11 @@
     "@monicon/nuxt": "workspace:*"
   },
   "devDependencies": {
-    "@nuxt/devtools": "latest",
-    "@nuxtjs/eslint-config-typescript": "^12.1.0",
-    "eslint": "^8.57.0",
-    "eslint-config-prettier": "^9.1.0",
-    "nuxt": "^3.13.2",
-    "vue": "^3.4.21",
-    "vue-router": "^4.3.0"
+    "@nuxt/eslint": "^1.17.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "catalog:",
+    "nuxt": "^3.21.11",
+    "vue": "catalog:",
+    "vue-router": "^4.6.5"
   }
 }

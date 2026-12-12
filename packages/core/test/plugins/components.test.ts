@@ -74,7 +74,7 @@ const typeCheck = async (
       skipLibCheck: true,
       target: ts.ScriptTarget.ES2020,
       module: ts.ModuleKind.ESNext,
-      moduleResolution: ts.ModuleResolutionKind.Node10,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
       types: [],
       paths: {
         react: [path.dirname(require.resolve("@types/react/package.json"))],
