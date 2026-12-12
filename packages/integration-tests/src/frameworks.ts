@@ -86,6 +86,15 @@ export const frameworks: Framework[] = [
     dev: { bin: "vite", args: ["dev", "--port", "4317", "--strictPort"] },
   },
   {
+    name: "TanStack Start (Vite)",
+    example: "tanstack-start",
+    config: "monicon.config.ts",
+    output: "src/components/icons",
+    extension: ".tsx",
+    build: { bin: "vite", args: ["build"] },
+    dev: { bin: "vite", args: ["dev", "--port", "4320", "--strictPort"] },
+  },
+  {
     name: "Vite + React",
     example: "vite-react",
     config: "monicon.config.ts",

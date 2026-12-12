@@ -1,0 +1,93 @@
+---
+title: TanStack Start
+description: Learn how to install and use Monicon in your TanStack Start project
+---
+
+TanStack Start builds with Vite, so Monicon runs through its Vite plugin: in `vite dev` it generates the icons and regenerates them when the config changes, and `vite build` generates them before the client and server builds.
+
+## Installation
+
+Install Monicon and its Vite plugin in your TanStack Start project:
+
+```bash tab="npm"
+npm install @monicon/core @monicon/vite
+```
+
+```bash tab="pnpm"
+pnpm add @monicon/core @monicon/vite
+```
+
+```bash tab="yarn"
+yarn add @monicon/core @monicon/vite
+```
+
+```bash tab="bun"
+bun add @monicon/core @monicon/vite
+```
+
+## Configuration
+
+### 1. Create Monicon Config
+
+Create a `monicon.config.ts` file in your project root:
+
+```ts twoslash title="monicon.config.ts"
+import { react, clean } from "@monicon/core/plugins";
+import { MoniconConfig } from "@monicon/core";
+
+export default {
+  // Loads individual icons by icon name
+  icons: ["mdi:home", "feather:activity"],
+  // Loads all icons from the lucide collection
+  collections: ["lucide"],
+  plugins: [
+    clean({ patterns: ["src/components/icons"] }),
+    react({ outputPath: "src/components/icons" }),
+  ],
+} satisfies MoniconConfig;
+```
+
+### 2. Configure Vite
+
+Add the Monicon plugin to your `vite.config.ts`, next to TanStack Start's:
+
+```ts title="vite.config.ts"
+import { defineConfig } from "vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import viteReact from "@vitejs/plugin-react";
+import { monicon } from "@monicon/vite";
+
+export default defineConfig({
+  plugins: [
+    monicon(),
+    tanstackStart(),
+    // React's Vite plugin must come after TanStack Start's
+    viteReact(),
+  ],
+});
+```
+
+## Usage
+
+Import the generated components in your routes. They render on the server and in the browser:
+
+```tsx title="src/routes/index.tsx"
+import { createFileRoute } from "@tanstack/react-router";
+import HomeIcon from "../components/icons/mdi/home";
+import ActivityIcon from "../components/icons/feather/activity";
+import BadgeCheckIcon from "../components/icons/lucide/badge-check";
+
+export const Route = createFileRoute("/")({
+  component: Home,
+});
+
+function Home() {
+  return (
+    <main>
+      <HomeIcon width={40} height={40} />
+      <ActivityIcon width={40} height={40} color="blue" />
+      <BadgeCheckIcon className="size-10" />
+    </main>
+  );
+}
+```

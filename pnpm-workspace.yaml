@@ -9,6 +9,10 @@ permissions:
     build: true
   "@tailwindcss/oxide":
     build: true
+  "@tanstack/react-router":
+    skills: false
+  "@tanstack/react-start":
+    skills: false
   core-js:
     build: false
   esbuild:
