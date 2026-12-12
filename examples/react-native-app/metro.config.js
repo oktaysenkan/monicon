@@ -3,7 +3,7 @@ const { getDefaultConfig } = require("expo/metro-config");
 const { withMonicon } = require("@monicon/metro");
 const path = require("path");
 
-// Find the workspace root, this can be replaced with `find-yarn-workspace-root`
+// The pnpm workspace root
 const workspaceRoot = path.resolve(__dirname, "../..");
 const projectRoot = __dirname;
 
