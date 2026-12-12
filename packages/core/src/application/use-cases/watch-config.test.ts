@@ -87,6 +87,7 @@ const setup = Effect.fnUntraced(function* (
               })
             : Effect.succeed(iconSet(prefix, names)),
       fetchCollection: () => Effect.succeed(null),
+      searchIcons: () => Effect.succeed([]),
     }),
   );
 

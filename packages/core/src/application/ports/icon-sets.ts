@@ -15,5 +15,10 @@ export class IconSets extends Context.Service<
     readonly fetchCollection: (
       prefix: string,
     ) => Effect.Effect<IconifyJSON | null, IconSetFetchError>;
+    /** The names ("mdi:home") of at most `limit` icons that match `query`, in `prefix` when set. */
+    readonly searchIcons: (
+      query: string,
+      options: { readonly prefix?: string; readonly limit: number },
+    ) => Effect.Effect<ReadonlyArray<string>, IconSetFetchError>;
   }
 >()("@monicon/core/IconSets") {}

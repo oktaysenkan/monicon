@@ -251,6 +251,25 @@ In watch mode a failed generation never stops the watch, and the previously gene
 
 This holds for the first generation too: a dev server started offline gets its icons once the network is back. `bootstrap()` then still resolves, after logging the error. It rejects only when nothing would try again: the first generation failed for another reason, such as an invalid icon name, and there is no config file to watch.
 
+## Searching Icons
+
+`searchIcons` finds icon names on Iconify, without a config file, so you can check a name before you add it:
+
+```ts twoslash title="scripts/find-icons.ts"
+import { searchIcons } from "@monicon/core";
+
+const icons = await searchIcons("user", { prefix: "mdi", limit: 5 });
+// ["mdi:user", "mdi:user-outline", ...]
+```
+
+| Option    | Default | Description                                                  |
+| --------- | ------- | ------------------------------------------------------------ |
+| `prefix`  | none    | Search only this collection, such as `"mdi"`                 |
+| `limit`   | `32`    | The most icon names to resolve to                            |
+| `network` | none    | Retries and timeout of the request, see [Network](#network) |
+
+It resolves to an empty array when nothing matches, and rejects with an [`IconSetFetchError`](/docs/errors) when Iconify can't be reached after the retries.
+
 ## Handling Errors
 
 `bootstrap()` rejects with a named error when a generation fails (in watch mode, only in the case [above](#when-a-generation-fails)). Check it with `isMoniconError()` and branch on its `name`; see [Errors](/docs/errors) for the full list.

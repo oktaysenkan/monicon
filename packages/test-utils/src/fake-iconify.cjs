@@ -94,6 +94,38 @@ const svgResponse = (pathname) => {
   });
 };
 
+/** The sets `/search` looks in without a `prefix`: loading every set would take seconds */
+const searchedSets = ["mdi", "lucide"];
+
+/**
+ * `/search` as Iconify answers it: the names of the icons and aliases that contain `query`, at
+ * least 32 of them (Iconify's minimum `limit`), and a 400 without a query
+ */
+const searchResponse = (params) => {
+  const query = (params.get("query") ?? "").toLowerCase();
+
+  if (!query) return new Response("Bad request", { status: 400 });
+
+  const limit = Math.max(Number(params.get("limit") ?? 64), 32);
+  const prefixes = params.get("prefix") ? [params.get("prefix")] : searchedSets;
+
+  const icons = prefixes.flatMap((prefix) => {
+    const set = loadSet(prefix);
+    const names = set ? [...Object.keys(set.icons), ...Object.keys(set.aliases ?? {})] : [];
+
+    return names.filter((name) => name.includes(query)).map((name) => `${prefix}:${name}`);
+  });
+
+  return json({
+    icons: icons.slice(0, limit),
+    total: icons.length,
+    limit,
+    start: 0,
+    collections: {},
+    request: Object.fromEntries(params),
+  });
+};
+
 const json = (value) =>
   new Response(JSON.stringify(value), {
     status: 200,
@@ -116,6 +148,10 @@ const fakeFetch = async (input, init) => {
 
   if (url.hostname === "api.iconify.design" && url.pathname.endsWith(".svg")) {
     return svgResponse(url.pathname);
+  }
+
+  if (url.hostname === "api.iconify.design" && url.pathname === "/search") {
+    return searchResponse(url.searchParams);
   }
 
   if (url.hostname === "api.iconify.design") {

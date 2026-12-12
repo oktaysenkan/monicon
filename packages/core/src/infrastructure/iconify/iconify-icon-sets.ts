@@ -44,9 +44,16 @@ const isIconSet = Schema.is(IconSet) as (
   value: unknown,
 ) => value is IconifyJSON;
 
+/** The part of a search answer Monicon reads: the names of the icons found */
+const SearchResult = Schema.Struct({ icons: Schema.Array(Schema.String) });
+
+/** Iconify's search answers at least this many icons, whatever `limit` asks for */
+const MIN_SEARCH_LIMIT = 32;
+
 /**
  * The Iconify adapter, on Effect's `HttpClient`: icons by name from the Iconify API, in requests
- * of at most 400 characters of names, and full collections from the icon-sets repository.
+ * of at most 400 characters of names, full collections from the icon-sets repository, and icon
+ * names from the API's search.
  *
  * Each attempt reads the whole body within its timeout, and runs in its own scope, so a timeout or
  * an interruption aborts the request and its body. The network options are read for each request.
@@ -91,11 +98,10 @@ export const layer = Layer.effect(
       );
 
     /**
-     * Fetch an icon set
-     * @returns The icon set, or `null` for a 404 or a body that isn't an icon set (the API answers
-     * an unknown prefix with `404` and status 200)
+     * Fetch a JSON body, with the network policy
+     * @returns The status and the parsed body, or `null` for a 404
      */
-    const fetchIconSetJson = Effect.fnUntraced(function* (
+    const fetchJson = Effect.fnUntraced(function* (
       url: string,
       defaultTimeout: number,
     ) {
@@ -124,8 +130,20 @@ export const layer = Layer.effect(
         ),
       );
 
-      return isIconSet(json) ? json : null;
+      return { status: result.status, json };
     });
+
+    /**
+     * Fetch an icon set
+     * @returns The icon set, or `null` for a 404 or a body that isn't an icon set (the API answers
+     * an unknown prefix with `404` and status 200)
+     */
+    const fetchIconSetJson = (url: string, defaultTimeout: number) =>
+      fetchJson(url, defaultTimeout).pipe(
+        Effect.map((result) =>
+          result && isIconSet(result.json) ? result.json : null,
+        ),
+      );
 
     return IconSets.of({
       fetchIconSet: (prefix, names) =>
@@ -154,6 +172,36 @@ export const layer = Layer.effect(
           `${ICON_SETS_URL}/${prefix}.json`,
           DEFAULT_COLLECTION_TIMEOUT,
         ),
+
+      searchIcons: Effect.fnUntraced(function* (query, { prefix, limit }) {
+        const url = new URL(`${ICONIFY_API_URL}/search`);
+
+        url.searchParams.set("query", query);
+        url.searchParams.set(
+          "limit",
+          String(Math.max(limit, MIN_SEARCH_LIMIT)),
+        );
+        if (prefix) url.searchParams.set("prefix", prefix);
+
+        const result = yield* fetchJson(url.toString(), DEFAULT_TIMEOUT);
+
+        if (!result) return [];
+
+        const { icons } = yield* Schema.decodeUnknownEffect(SearchResult)(
+          result.json,
+        ).pipe(
+          Effect.mapError(
+            (cause) =>
+              new IconSetFetchError({
+                url: url.toString(),
+                status: result.status,
+                cause,
+              }),
+          ),
+        );
+
+        return icons.slice(0, limit);
+      }),
     });
   }),
 );

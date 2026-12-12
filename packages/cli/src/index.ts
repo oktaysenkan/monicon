@@ -4,16 +4,19 @@ import pkg from "../package.json" assert { type: "json" };
 import cac from "cac";
 import { bootstrap, isMoniconError } from "@monicon/core";
 import { add, type AddOptions } from "./add";
+import { search, type SearchOptions } from "./search";
 
 const cli = cac("monicon");
 
-/** Print why the command failed and exit with code 1. */
-const exitWithError = (error: unknown) => {
-  if (isMoniconError(error)) console.error(`[Monicon] ${error.message}`);
-  else console.error("[Monicon] Failed to generate icons.", error);
+/** Print why the command failed and exit with code 1; `failure` says what failed, for an error that isn't Monicon's. */
+const exitWithError =
+  (failure = "Failed to generate icons.") =>
+  (error: unknown) => {
+    if (isMoniconError(error)) console.error(`[Monicon] ${error.message}`);
+    else console.error(`[Monicon] ${failure}`, error);
 
-  process.exit(1);
-};
+    process.exit(1);
+  };
 
 cli.command("").action(() => cli.outputHelp());
 
@@ -39,7 +42,7 @@ cli
       process.once("SIGTERM", stop);
     }
 
-    await starting.catch(exitWithError);
+    await starting.catch(exitWithError());
   });
 
 cli
@@ -54,7 +57,17 @@ cli
   .example("monicon add mdi:home lucide:check")
   .example("monicon add mdi:home --format vue --output src/icons")
   .action((icons: string[], options: AddOptions) =>
-    add(icons, options).catch(exitWithError),
+    add(icons, options).catch(exitWithError()),
+  );
+
+cli
+  .command("search [...query]", "Search Iconify for icon names")
+  .option("-p, --prefix <prefix>", "Search only this collection, such as mdi")
+  .option("-l, --limit <limit>", "The most icons to print", { default: 32 })
+  .example("monicon search home")
+  .example("monicon search arrow left --prefix lucide --limit 10")
+  .action((query: string[], options: SearchOptions) =>
+    search(query, options).catch(exitWithError("Failed to search icons.")),
   );
 
 cli.version(pkg.version);

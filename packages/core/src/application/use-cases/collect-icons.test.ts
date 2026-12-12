@@ -38,7 +38,14 @@ const setup = (sets: Record<string, string[]> = {}) => {
   );
 
   const services = Layer.mergeAll(
-    Layer.succeed(IconSets, IconSets.of({ fetchIconSet, fetchCollection })),
+    Layer.succeed(
+      IconSets,
+      IconSets.of({
+        fetchIconSet,
+        fetchCollection,
+        searchIcons: () => Effect.succeed([]),
+      }),
+    ),
     Layer.succeed(
       LoaderFetch,
       LoaderFetch.of({ make: Effect.succeed(() => loaderFetch) }),

@@ -21,6 +21,7 @@ const setup = () => {
       IconSets.of({
         fetchIconSet: (prefix) => Effect.succeed(prefix === "mdi" ? mdi : null),
         fetchCollection: () => Effect.succeed(null),
+        searchIcons: () => Effect.succeed([]),
       }),
     ),
     Layer.succeed(

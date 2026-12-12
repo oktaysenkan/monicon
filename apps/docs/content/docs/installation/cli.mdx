@@ -92,6 +92,21 @@ Without `--format`, the format comes from your `package.json` dependencies: `rea
 npx @monicon/cli add mdi:home --format vue --output src/icons
 ```
 
+### Search Icons
+
+Find icon names on Iconify:
+
+```bash
+npx @monicon/cli search user --prefix mdi --limit 5
+```
+
+It prints the names that match, one per line and nothing else, so you can pipe them or pass one to `add` or your config. Search words don't need quotes: `search arrow left`. It exits with code 1 when nothing matches. It doesn't read a config file.
+
+| Option                  | Default | Description                                 |
+| ----------------------- | ------- | ------------------------------------------- |
+| `-p, --prefix <prefix>` | none    | Search only this collection, such as `mdi`  |
+| `-l, --limit <limit>`   | `32`    | The most icon names to print                |
+
 ### Help
 
 Display help information:
