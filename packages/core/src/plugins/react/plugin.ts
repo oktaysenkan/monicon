@@ -3,7 +3,7 @@ import { htmlToJsx } from "html-to-jsx-transform";
 import * as prettier from "prettier";
 import { MoniconPlugin } from "../types";
 import templates from "./templates";
-import { generic, GenericPluginOptions } from "../generic";
+import { createPlugin, CreatePluginOptions } from "../create-plugin";
 import {
   ComponentNameOptions,
   getComponentName,
@@ -16,14 +16,14 @@ type ReactPluginOptionsInternal = ComponentNameOptions & {
 };
 
 export type ReactPluginOptions =
-  GenericPluginOptions<ReactPluginOptionsInternal>;
+  CreatePluginOptions<ReactPluginOptionsInternal>;
 
 /**
  * React plugin to generate icon files
  * @param options - The options for the plugin
  */
 export const react: MoniconPlugin<ReactPluginOptions> = (_options) =>
-  generic({
+  createPlugin({
     name: "monicon-react-plugin",
     extension: _options?.format ?? "tsx",
     content: async (icon) => {

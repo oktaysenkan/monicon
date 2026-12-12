@@ -2,7 +2,7 @@ import { Eta } from "eta";
 import * as prettier from "prettier";
 import { MoniconPlugin } from "../types";
 import templates from "./templates";
-import { generic, GenericPluginOptions } from "../generic";
+import { createPlugin, CreatePluginOptions } from "../create-plugin";
 import {
   ComponentNameOptions,
   getComponentName,
@@ -13,7 +13,7 @@ type VuePluginOptionsInternal = ComponentNameOptions & {
   template?: "js" | "ts";
 };
 
-export type VuePluginOptions = GenericPluginOptions<VuePluginOptionsInternal>;
+export type VuePluginOptions = CreatePluginOptions<VuePluginOptionsInternal>;
 
 /**
  * Render `<style>` elements, which Vue ignores in templates, as `<component is="style">`
@@ -28,7 +28,7 @@ const escapeVueStyle = (svg: string) =>
  * @param options - The options for the plugin
  */
 export const vue: MoniconPlugin<VuePluginOptions> = (_options) =>
-  generic({
+  createPlugin({
     name: "monicon-vue-plugin",
     extension: "vue",
     content: async (icon) => {

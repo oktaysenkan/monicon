@@ -1,20 +1,24 @@
 ---
-title: Generic
+title: Create Plugin
 description: Create custom icon outputs with flexible file generation
 ---
 
-The Generic plugin is a flexible base plugin that allows you to create custom file outputs from your icons. You can control the file path, name, extension, and content, making it perfect for custom integrations or specialized icon formats.
+`createPlugin` creates a plugin that writes one file per icon. You can control the file path, name, extension, and content, making it perfect for custom integrations or specialized icon formats.
+
+<Callout title="Formerly generic">
+  `createPlugin` was called `generic` before 3.0. `generic` and `GenericPluginOptions` still work, as deprecated names of `createPlugin` and `CreatePluginOptions`.
+</Callout>
 
 ## Usage
 
 ```ts twoslash title="monicon.config.ts"
-import { generic } from "@monicon/core/plugins";
+import { createPlugin } from "@monicon/core/plugins";
 import { MoniconConfig } from "@monicon/core";
 
 export default {
   icons: ["mdi:home", "lucide:heart"],
   plugins: [
-    generic({
+    createPlugin({
       name: "custom-plugin",
       outputPath: "public/icons",
       extension: "txt",
@@ -34,9 +38,9 @@ The name of your custom plugin instance (useful for debugging and logging).
 - **Default:** `"monicon-generic-plugin"`
 
 ```ts twoslash
-import { generic } from "@monicon/core/plugins";
+import { createPlugin } from "@monicon/core/plugins";
 
-generic({
+createPlugin({
   name: "my-custom-icon-plugin",
   content: (icon) => icon.svg,
 });
@@ -50,16 +54,16 @@ The directory where files will be saved.
 - **Default:** `"src/components/icons"`
 
 ```ts twoslash
-import { generic } from "@monicon/core/plugins";
+import { createPlugin } from "@monicon/core/plugins";
 
 // Static path
-generic({
+createPlugin({
   outputPath: "public/icons",
   content: (icon) => icon.svg,
 });
 
 // Dynamic path based on icon
-generic({
+createPlugin({
   outputPath: (icon) => {
     if (icon.name.startsWith("mdi:")) {
       return "public/icons/mdi";
@@ -78,9 +82,9 @@ Customize the file name for each icon.
 - **Default:** Slugified icon name (e.g., `mdi:home` becomes `mdi/home`)
 
 ```ts twoslash
-import { generic } from "@monicon/core/plugins";
+import { createPlugin } from "@monicon/core/plugins";
 
-generic({
+createPlugin({
   fileName: (icon) => {
     // Custom file naming
     return icon.name.toLowerCase().replace(":", "-");
@@ -97,16 +101,16 @@ Set the file extension for the generated files.
 - **Default:** `"svg"`
 
 ```ts twoslash
-import { generic } from "@monicon/core/plugins";
+import { createPlugin } from "@monicon/core/plugins";
 
 // Static extension
-generic({
+createPlugin({
   extension: "txt",
   content: (icon) => icon.svg,
 });
 
 // Dynamic extension based on icon
-generic({
+createPlugin({
   extension: (icon) => {
     return icon.name.startsWith("mdi:") ? "xml" : "txt";
   },
@@ -126,15 +130,15 @@ The content to write to each file. This is a required option.
 > [!NOTE] If the `content` function throws, the generation fails with a `PluginError` naming the plugin.
 
 ```ts twoslash
-import { generic } from "@monicon/core/plugins";
+import { createPlugin } from "@monicon/core/plugins";
 
 // Static content
-generic({
+createPlugin({
   content: "Hello World",
 });
 
 // Dynamic content based on icon
-generic({
+createPlugin({
   content: (icon) => {
     return `Name: ${icon.name}\nSVG: ${icon.svg}`;
   },
@@ -148,13 +152,13 @@ generic({
 Generate JSON files with icon metadata:
 
 ```ts twoslash title="monicon.config.ts"
-import { generic } from "@monicon/core/plugins";
+import { createPlugin } from "@monicon/core/plugins";
 import { MoniconConfig } from "@monicon/core";
 
 export default {
   icons: ["mdi:home", "lucide:heart"],
   plugins: [
-    generic({
+    createPlugin({
       name: "icon-metadata",
       outputPath: "public/icons/metadata",
       extension: "json",
@@ -168,7 +172,7 @@ export default {
 
 ## Use Cases
 
-The Generic plugin is perfect for:
+`createPlugin` is perfect for:
 
 - **Custom file formats** - Generate icons in formats not supported by other plugins
 - **Metadata generation** - Create companion files with icon information
@@ -179,20 +183,20 @@ The Generic plugin is perfect for:
 
 ## Advanced Usage
 
-You can use the Generic plugin to build your own specialized plugins:
+You can use `createPlugin` to build your own specialized plugins:
 
 ```ts twoslash title="my-plugin.ts"
 import {
-  generic,
-  GenericPluginOptions,
+  createPlugin,
+  CreatePluginOptions,
   MoniconPlugin,
 } from "@monicon/core/plugins";
 import type { Icon } from "@monicon/core";
 
-type MyCustomPluginOptions = GenericPluginOptions<{ foo?: string }>;
+type MyCustomPluginOptions = CreatePluginOptions<{ foo?: string }>;
 
 export const myCustomPlugin: MoniconPlugin<MyCustomPluginOptions> = (options) =>
-  generic({
+  createPlugin({
     name: "my-custom-plugin",
     afterGenerate(context) {
       console.log("afterGenerate", context);

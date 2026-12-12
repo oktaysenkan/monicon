@@ -22,9 +22,13 @@ type HasRequiredKey<T extends object> = {} extends T ? false : true;
 type NormalizeOptions<T extends object> =
   HasRequiredKey<T> extends true ? T : T | void;
 
-export type GenericPluginOptions<T extends object = object> = NormalizeOptions<
+export type CreatePluginOptions<T extends object = object> = NormalizeOptions<
   Partial<MoniconPluginInstance> & FileCreationOptions & T
 >;
+
+/** @deprecated Renamed to `CreatePluginOptions`. */
+export type GenericPluginOptions<T extends object = object> =
+  CreatePluginOptions<T>;
 
 /**
  * Get the relative file path for the icon eg: `mdi:home` -> `mdi/home`
@@ -40,7 +44,7 @@ export const getIconFilePath = (icon: Icon) =>
  * @param options - The options for the plugin
  * @returns The file name for the icon
  */
-const getFileName = (icon: Icon, options: GenericPluginOptions) => {
+const getFileName = (icon: Icon, options: CreatePluginOptions) => {
   const defaultFileName = getIconFilePath(icon);
 
   const fileName =
@@ -62,7 +66,7 @@ const getFileName = (icon: Icon, options: GenericPluginOptions) => {
  * @param options - The options for the plugin
  * @returns The output path for the icon
  */
-const getOutputPath = (icon: Icon, options: GenericPluginOptions) => {
+const getOutputPath = (icon: Icon, options: CreatePluginOptions) => {
   const defaultOutputPath = "src/components/icons";
 
   if (!options?.outputPath) {
@@ -82,7 +86,7 @@ const getOutputPath = (icon: Icon, options: GenericPluginOptions) => {
  */
 const generateIconFiles = async (
   icons: Icon[],
-  options: GenericPluginOptions,
+  options: CreatePluginOptions,
   context: MoniconPluginGenerateContext,
 ) => {
   const files = await Promise.all(
@@ -122,10 +126,11 @@ const generateIconFiles = async (
 };
 
 /**
- * SVG plugin to generate icon files
+ * Create a plugin that writes one file per icon: where (`outputPath`), under which name
+ * (`fileName`, `extension`) and with what `content`. Hooks passed in the options are kept.
  * @param options - The options for the plugin
  */
-export const generic: MoniconPlugin<GenericPluginOptions> =
+export const createPlugin: MoniconPlugin<CreatePluginOptions> =
   (options) => (payload) => {
     return {
       name: options?.name ?? "monicon-generic-plugin",
@@ -135,3 +140,6 @@ export const generic: MoniconPlugin<GenericPluginOptions> =
       ...options,
     };
   };
+
+/** @deprecated Renamed to `createPlugin`. */
+export const generic = createPlugin;

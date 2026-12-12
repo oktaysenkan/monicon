@@ -112,7 +112,7 @@ The `Monicon` service and `MoniconLive`, the layer that provides it with every a
 
 Built-in plugins and loaders are separate entry points that only depend on the engine's types. They are plain Promise-based functions, so a custom plugin or loader is written the same way as a built-in one. Every plugin hook and loader receives Monicon's `logger`; loaders also receive a `fetch` with Monicon's retries and timeout.
 
-- **Plugins**: the Generic plugin and the framework plugins built on it (React, Vue, Svelte, Qwik, React Native, SVG), plus the Clean and Debugger plugins
+- **Plugins**: `createPlugin` and the framework plugins built with it (React, Vue, Svelte, Qwik, React Native, SVG), plus the Clean and Debugger plugins
 - **Loaders**: remote, local and JSON collections
 
 ### A Generation
@@ -170,7 +170,7 @@ Each plugin can implement the following hooks:
 
 ### Creating Custom Plugins
 
-Plugins are functions that return a configuration object:
+Plugins are functions that return a configuration object; see the [Plugin API](/docs/plugins/plugin-api) for every hook and context, and [`createPlugin`](/docs/plugins/create-plugin) for plugins that write one file per icon:
 
 ```ts twoslash
 import { MoniconPlugin, MoniconPluginFile } from "@monicon/core/plugins";
@@ -194,32 +194,32 @@ export const txtPlugin: MoniconPlugin<void> = (options) => (payload) => {
 };
 ```
 
-### Generic Plugin Foundation
+### Plugin Foundation
 
-Most framework plugins (React, Vue, Svelte, Qwik, React Native, and SVG) are built on top of the **Generic Plugin**. The Generic Plugin provides a reusable foundation for file generation with flexible options:
+Most framework plugins (React, Vue, Svelte, Qwik, React Native, and SVG) are built with **`createPlugin`**. It provides a reusable foundation for file generation with flexible options:
 
 - **outputPath**: Function or string to determine where files are generated
 - **fileName**: Function or string to determine file names
 - **extension**: Function or string to determine file extensions
 - **content**: Function or string to generate file content
 
-This architecture allows framework plugins to focus on their specific transformations (e.g., converting SVG to React JSX) while delegating file management to the generic plugin.
+This architecture allows framework plugins to focus on their specific transformations (e.g., converting SVG to React JSX) while delegating file management to `createPlugin`.
 
 ```ts twoslash
 import {
-  generic,
-  GenericPluginOptions,
+  createPlugin,
+  CreatePluginOptions,
   MoniconPlugin,
 } from "@monicon/core/plugins";
 
-type CustomPluginOptions = GenericPluginOptions<CustomPluginInternalOptions>;
+type CustomPluginOptions = CreatePluginOptions<CustomPluginInternalOptions>;
 
 type CustomPluginInternalOptions = {
   foo?: string;
 };
 
 export const customPlugin: MoniconPlugin<CustomPluginOptions> = (options) =>
-  generic({
+  createPlugin({
     name: "my-custom-plugin",
     extension: "custom",
     content: (icon) => `/* Custom content for ${icon.name} */`,

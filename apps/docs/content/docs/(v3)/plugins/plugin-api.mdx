@@ -1,6 +1,6 @@
 ---
-title: Custom Plugin
-description: Build your own Monicon plugins with full control over icon processing
+title: Plugin API
+description: The plugin contract, its lifecycle hooks and contexts, for plugins with full control over icon processing
 ---
 
 Learn how to create custom Monicon plugins to extend functionality with your own icon processing logic, custom file generation, and lifecycle hooks.
@@ -279,23 +279,23 @@ export const componentPlugin: MoniconPlugin<void> = () => (payload) => ({
 });
 ```
 
-## Using with Generic Plugin
+## Using createPlugin
 
-For simpler use cases, you can extend the [Generic plugin](/docs/plugins/generic) instead of building from scratch:
+For simpler use cases, you can build on [`createPlugin`](/docs/plugins/create-plugin) instead of building from scratch:
 
-```ts twoslash title="extended-generic-plugin.ts"
+```ts twoslash title="extended-plugin.ts"
 import {
-  generic,
-  GenericPluginOptions,
+  createPlugin,
+  CreatePluginOptions,
   MoniconPlugin,
 } from "@monicon/core/plugins";
 
-type MyOptions = GenericPluginOptions<{
+type MyOptions = CreatePluginOptions<{
   foo?: string;
 }>;
 
 export const myPlugin: MoniconPlugin<MyOptions> = (options) =>
-  generic({
+  createPlugin({
     name: "my-extended-plugin",
     outputPath: options?.outputPath ?? "output",
     extension: "json",

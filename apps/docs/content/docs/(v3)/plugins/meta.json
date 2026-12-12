@@ -7,9 +7,9 @@
     "qwik",
     "react-native",
     "svg",
-    "generic",
+    "create-plugin",
     "clean",
     "debugger",
-    "custom"
+    "plugin-api"
   ]
 }

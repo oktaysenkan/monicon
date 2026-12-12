@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Icon } from "../../src";
-import { generic, getIconFilePath } from "../../src/plugins";
+import { createPlugin, generic, getIconFilePath } from "../../src/plugins";
 import { generateFiles, recordingLogger } from "./generate";
 
 const icon = (name: string): Icon => ({
@@ -11,10 +11,10 @@ const icon = (name: string): Icon => ({
   height: 24,
 });
 
-describe("generic plugin", () => {
+describe("createPlugin", () => {
   it("writes each icon to its own file", async () => {
     const files = await generateFiles(
-      generic({
+      createPlugin({
         outputPath: "out",
         extension: "txt",
         content: (icon) => icon.name,
@@ -32,7 +32,7 @@ describe("generic plugin", () => {
     const { logger, messages } = recordingLogger();
 
     const files = await generateFiles(
-      generic({
+      createPlugin({
         name: "g",
         outputPath: "out",
         content: (icon) => (icon.name === "mdi:home" ? "" : icon.svg),
@@ -52,7 +52,7 @@ describe("generic plugin", () => {
 
     await expect(
       generateFiles(
-        generic({
+        createPlugin({
           outputPath: "out",
           content: () => {
             throw cause;
@@ -66,7 +66,7 @@ describe("generic plugin", () => {
 
   it("skips every icon when no content option is given", async () => {
     const files = await generateFiles(
-      generic({ outputPath: "out" }),
+      createPlugin({ outputPath: "out" }),
       [icon("mdi:home")],
       recordingLogger().logger,
     );
@@ -82,5 +82,11 @@ describe("getIconFilePath", () => {
 
   it("slugifies the icon name", () => {
     expect(getIconFilePath(icon("Custom:My Icon"))).toBe("custom/my-icon");
+  });
+});
+
+describe("generic", () => {
+  it("is the deprecated name of createPlugin", () => {
+    expect(generic).toBe(createPlugin);
   });
 });

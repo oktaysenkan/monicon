@@ -5,7 +5,7 @@ import {
   useFakeIconify,
 } from "@monicon/test-utils";
 import { bootstrap, isMoniconError, type MoniconLogger } from "../src";
-import { generic, svg } from "../src/plugins";
+import { createPlugin, svg } from "../src/plugins";
 import { recordingLogger } from "./plugins/generate";
 
 const svgIcon = '<svg viewBox="0 0 24 24"><path d="M0 0h24"/></svg>';
@@ -138,7 +138,7 @@ describe("a generation through bootstrap()", () => {
       icons: ["mdi:home"],
       plugins: [
         svg({ outputPath: "out" }),
-        generic({
+        createPlugin({
           name: "broken",
           outputPath: "other",
           content: () => {

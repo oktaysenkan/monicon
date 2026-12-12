@@ -4,7 +4,7 @@ import { vol } from "memfs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { captureConsole, useFakeIconify } from "@monicon/test-utils";
 import { bootstrap, isMoniconError } from "../src";
-import { generic, svg } from "../src/plugins";
+import { createPlugin, svg } from "../src/plugins";
 
 vi.mock("fs");
 vi.mock("fs/promises");
@@ -60,8 +60,8 @@ describe("bootstrap", () => {
       plugins: [
         svg({ outputPath: "a" }),
         svg({ outputPath: "b" }),
-        generic({ outputPath: "c", content: "x" }),
-        generic({ outputPath: "d", content: "y" }),
+        createPlugin({ outputPath: "c", content: "x" }),
+        createPlugin({ outputPath: "d", content: "y" }),
       ],
     });
 

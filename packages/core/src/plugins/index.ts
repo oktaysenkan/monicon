@@ -7,7 +7,7 @@ export * from "./svg";
 export * from "./debugger";
 export * from "./clean";
 export * from "./types";
-export * from "./generic";
+export * from "./create-plugin";
 export {
   getComponentName,
   type ComponentNameOptions,

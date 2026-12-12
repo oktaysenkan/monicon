@@ -24,7 +24,7 @@ The undocumented `@monicon/core/utils` entry point is gone.
 
 ### A throwing `content` function fails the generation
 
-In 2.x, when the `content` function of the [Generic plugin](/docs/plugins/generic), or of a plugin built on it, threw, the icon was skipped with a warning. In 3.0 it fails the generation with a `PluginError` naming the plugin. Empty content is still skipped with a warning.
+In 2.x, when the `content` function of the [Generic plugin](/docs/plugins/create-plugin) (now `createPlugin`), or of a plugin built on it, threw, the icon was skipped with a warning. In 3.0 it fails the generation with a `PluginError` naming the plugin. Empty content is still skipped with a warning.
 
 ### Errors have names
 
@@ -83,6 +83,14 @@ Bundler integrations can use [`createIntegration()`](/docs/installation/library#
 ### Add and search icons from the CLI
 
 [`monicon add`](/docs/installation/cli#add-icons) writes icons into your project without a config file, in the format your `package.json` points to. [`monicon search`](/docs/installation/cli#search-icons) prints the names of the Iconify icons that match a query, so you can check a name before you use it. The search is also exported as [`searchIcons()`](/docs/installation/library#searching-icons).
+
+### `createPlugin` replaces `generic`
+
+The Generic plugin is now [`createPlugin`](/docs/plugins/create-plugin), and its options type `CreatePluginOptions`. `generic` and `GenericPluginOptions` keep working as deprecated names: rename them when convenient.
+
+```ts
+import { createPlugin } from "@monicon/core/plugins"; // was: generic
+```
 
 ### Use Monicon without a config file
 

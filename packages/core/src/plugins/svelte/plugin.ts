@@ -1,6 +1,6 @@
 import * as prettier from "prettier";
 import { MoniconPlugin } from "../types";
-import { generic, GenericPluginOptions } from "../generic";
+import { createPlugin, CreatePluginOptions } from "../create-plugin";
 import { ComponentNameOptions } from "../helpers/component-name";
 import { escapeSvelteText } from "../helpers/markup";
 import { injectProps } from "../helpers/props";
@@ -15,7 +15,7 @@ type SveltePluginOptionsInternal = ComponentNameOptions & {
 };
 
 export type SveltePluginOptions =
-  GenericPluginOptions<SveltePluginOptionsInternal>;
+  CreatePluginOptions<SveltePluginOptionsInternal>;
 
 const runesScript = `<script>
   let { ...props } = $props();
@@ -28,7 +28,7 @@ const runesScript = `<script>
  * @param options - The options for the plugin
  */
 export const svelte: MoniconPlugin<SveltePluginOptions> = (_options) =>
-  generic({
+  createPlugin({
     name: "monicon-svelte-plugin",
     extension: "svelte",
     content: async (icon) => {

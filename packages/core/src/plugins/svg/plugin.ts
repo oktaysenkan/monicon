@@ -1,14 +1,14 @@
 import { MoniconPlugin } from "../types";
-import { generic, GenericPluginOptions } from "../generic";
+import { createPlugin, CreatePluginOptions } from "../create-plugin";
 
-type SvgPluginOptions = GenericPluginOptions;
+type SvgPluginOptions = CreatePluginOptions;
 
 /**
  * SVG plugin to generate icon files
  * @param options - The options for the plugin
  */
 export const svg: MoniconPlugin<SvgPluginOptions> = (options) =>
-  generic({
+  createPlugin({
     name: "monicon-svg-plugin",
     content: (icon) => icon.svg,
     ...options,
