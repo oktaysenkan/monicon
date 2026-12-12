@@ -79,3 +79,11 @@ Pass a [`logger`](/docs/installation/library#logger) to send Monicon's messages 
 ### Integration helper
 
 Bundler integrations can use [`createIntegration()`](/docs/installation/library#writing-an-integration) to start Monicon once and stop it on shutdown.
+
+### Add and search icons from the CLI
+
+[`monicon add`](/docs/installation/cli#add-icons) writes icons into your project without a config file, in the format your `package.json` points to. [`monicon search`](/docs/installation/cli#search-icons) prints the names of the Iconify icons that match a query, so you can check a name before you use it. The search is also exported as [`searchIcons()`](/docs/installation/library#searching-icons).
+
+### Use Monicon without a config file
+
+Pass [`configFile: "ignored"`](/docs/installation/library#configuration-options) to `bootstrap()` or to a bundler plugin to keep every option there: Monicon then doesn't look for a config file. `configFile: "required"` fails when there is none.

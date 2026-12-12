@@ -46,7 +46,7 @@ The heart of Monicon, containing all the core functionality:
 
 #### @monicon/cli (Command Line Interface)
 
-Command-line tool for generating icons outside of build processes. Uses `@monicon/core` to provide a CLI experience.
+Command-line tool on top of `@monicon/core`: `generate` runs the config file outside of a build, `add` writes icons without a config file, and `search` finds icon names on Iconify.
 
 ### Bundler Integration Packages
 
@@ -106,7 +106,7 @@ The adapters behind the ports, each a `Layer`: the Iconify client on Effect's `H
 
 #### Service
 
-The `Monicon` service and `MoniconLive`, the layer that provides it with every adapter. `bootstrap()` runs it on one runtime for the process, in a scope that `stop()` closes, and with `createIntegration()` and `isMoniconError()` it forms the Promise API. `Monicon` serializes generations, so that two generations in one process never write the same files at once.
+The `Monicon` service and `MoniconLive`, the layer that provides it with every adapter. `bootstrap()` runs it on one runtime for the process, in a scope that `stop()` closes, and with `createIntegration()`, `searchIcons()` and `isMoniconError()` it forms the Promise API. `Monicon` serializes generations, so that two generations in one process never write the same files at once.
 
 ### Plugins and Loaders
 
@@ -355,4 +355,6 @@ export default defineConfig({
 
 ```bash
 npx @monicon/cli generate --watch
+npx @monicon/cli search user --prefix mdi
+npx @monicon/cli add mdi:user
 ```
