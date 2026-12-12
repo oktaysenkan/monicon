@@ -7,6 +7,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
+    "icons": "monicon generate",
+    "export": "monicon generate && expo export",
     "lint": "eslint ."
   },
   "dependencies": {
@@ -44,6 +46,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
+    "@monicon/cli": "workspace:*",
     "@types/react": "~18.3.12",
     "eslint": "^9.25.0",
     "eslint-config-expo": "~9.2.0",

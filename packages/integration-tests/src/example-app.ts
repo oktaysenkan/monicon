@@ -15,6 +15,11 @@ export type Framework = {
   output: string;
   extension: string;
   build: Command;
+  /**
+   * What the app's build script runs before `build`. Metro loads its config synchronously, so it
+   * can't wait for Monicon: React Native apps generate the icons with the CLI first.
+   */
+  prebuild?: Command;
   dev: Command;
   /** A page to request, for a dev server that runs Monicon only once it compiles a page */
   devPage?: string;

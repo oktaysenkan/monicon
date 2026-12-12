@@ -42,6 +42,7 @@ export const frameworks: Framework[] = [
     config: "monicon.config.ts",
     output: "components/icons",
     extension: ".tsx",
+    prebuild: { bin: "monicon", args: ["generate"] },
     build: { bin: "expo", args: ["export", "--platform", "android"] },
     dev: { bin: "expo", args: ["start", "--port", "4313"] },
   },

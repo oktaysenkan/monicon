@@ -59,9 +59,19 @@ describe.each(frameworks)("$name", (framework) => {
     return { app, firstGeneration };
   };
 
-  /** Run the build on a clean icon folder, until it exits by itself */
+  /**
+   * Run the build on a clean icon folder, until it exits by itself. A failed prebuild stops it, as
+   * `&&` does in the app's build script.
+   */
   const build = async () => {
     example.removeIcons();
+
+    if (framework.prebuild) {
+      const prebuild = example.start(framework.prebuild);
+      const exit = describeExit(await prebuild.waitForExit(120_000));
+
+      if (exit !== "exit code 0") return { app: prebuild, exit };
+    }
 
     const app = example.start(framework.build);
     const exit = await app.waitForExit(240_000);

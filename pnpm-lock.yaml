@@ -547,6 +547,9 @@ importers:
       '@babel/core':
         specifier: ^7.25.2
         version: 7.28.6(supports-color@9.4.0)
+      '@monicon/cli':
+        specifier: workspace:*
+        version: link:../../packages/cli
       '@types/react':
         specifier: ~18.3.12
         version: 18.3.23
@@ -29106,7 +29109,7 @@ snapshots:
 
   magicast@0.5.5:
     dependencies:
-      '@babel/parser': 7.29.18
+      '@babel/parser': 7.29.19
       '@babel/types': 7.29.18
       source-map-js: 1.3.0
 
@@ -29674,7 +29677,7 @@ snapshots:
   metro-source-map@0.81.5(supports-color@9.4.0):
     dependencies:
       '@babel/traverse': 7.28.6(supports-color@9.4.0)
-      '@babel/traverse--for-generate-function-map': '@babel/traverse@7.28.6(supports-color@9.4.0)'
+      '@babel/traverse--for-generate-function-map': '@babel/traverse@7.29.18(supports-color@9.4.0)'
       '@babel/types': 7.28.6
       flow-enums-runtime: 0.0.6
       invariant: 2.2.4
