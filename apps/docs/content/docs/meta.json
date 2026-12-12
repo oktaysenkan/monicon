@@ -1,12 +1,3 @@
 {
-  "title": "Documentation",
-  "pages": [
-    "index",
-    "architecture",
-    "installation",
-    "loaders",
-    "plugins",
-    "errors",
-    "migration-3"
-  ]
+  "pages": ["(v3)", "v2"]
 }

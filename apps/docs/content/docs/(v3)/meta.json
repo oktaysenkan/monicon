@@ -1,0 +1,14 @@
+{
+  "title": "v3",
+  "description": "Latest",
+  "root": true,
+  "pages": [
+    "index",
+    "architecture",
+    "installation",
+    "loaders",
+    "plugins",
+    "errors",
+    "migration-3"
+  ]
+}

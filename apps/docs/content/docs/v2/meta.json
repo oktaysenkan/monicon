@@ -1,0 +1,6 @@
+{
+  "title": "v2",
+  "description": "Legacy",
+  "root": true,
+  "pages": ["index", "architecture", "installation", "loaders", "plugins"]
+}
