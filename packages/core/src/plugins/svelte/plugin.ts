@@ -5,7 +5,7 @@ import { ComponentNameOptions } from "../helpers/component-name";
 import { escapeSvelteText } from "../helpers/markup";
 import { injectProps } from "../helpers/props";
 
-export type SveltePluginOptionsInternal = ComponentNameOptions & {
+type SveltePluginOptionsInternal = ComponentNameOptions & {
   /**
    * Generate Svelte 5 runes-mode components (`$props()`) instead of using
    * `$$restProps`. Required when `compilerOptions.runes` is enabled.

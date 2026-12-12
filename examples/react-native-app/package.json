@@ -7,7 +7,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "eslint ."
   },
   "dependencies": {
     "@expo/vector-icons": "~14.0.4",
@@ -45,7 +45,7 @@
     "@babel/core": "^7.25.2",
     "@types/react": "~18.3.12",
     "eslint": "^9.25.0",
-    "eslint-config-expo": "~8.0.1",
+    "eslint-config-expo": "~9.2.0",
     "typescript": "~5.8.3"
   },
   "private": true

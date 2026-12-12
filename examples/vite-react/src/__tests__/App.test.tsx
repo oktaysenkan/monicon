@@ -7,6 +7,6 @@ describe("App", () => {
   it("should mount the App component", () => {
     const { container } = render(<App />);
 
-    expect(container.querySelectorAll("svg")).toHaveLength(4);
+    expect(container.querySelectorAll("svg")).toHaveLength(6);
   });
 });

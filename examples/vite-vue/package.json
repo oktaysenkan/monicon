@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build && vue-tsc -b",
     "preview": "vite preview",
-    "test": "vitest"
+    "test": "vitest run"
   },
   "dependencies": {
     "vue": "^3.5.10"

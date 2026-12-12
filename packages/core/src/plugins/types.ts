@@ -9,5 +9,4 @@ export type {
   MoniconPluginPayload,
   MoniconPluginWriteFilesContext,
   PluginHookName,
-  PromiseLike,
 } from "../application/ports/plugin";

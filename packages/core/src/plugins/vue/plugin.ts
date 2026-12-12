@@ -9,7 +9,7 @@ import {
 } from "../helpers/component-name";
 import { injectProps } from "../helpers/props";
 
-export type VuePluginOptionsInternal = ComponentNameOptions & {
+type VuePluginOptionsInternal = ComponentNameOptions & {
   template?: "js" | "ts";
 };
 

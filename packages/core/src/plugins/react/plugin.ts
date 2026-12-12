@@ -11,7 +11,7 @@ import {
 import { injectProps } from "../helpers/props";
 import { convertWithProtectedText } from "../helpers/markup";
 
-export type ReactPluginOptionsInternal = ComponentNameOptions & {
+type ReactPluginOptionsInternal = ComponentNameOptions & {
   format?: "jsx" | "tsx";
 };
 

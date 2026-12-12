@@ -9,7 +9,7 @@ import {
 } from "../helpers/component-name";
 import { escapeTemplateLiteral } from "../helpers/markup";
 
-export type ReactNativePluginOptionsInternal = ComponentNameOptions & {
+type ReactNativePluginOptionsInternal = ComponentNameOptions & {
   format?: "jsx" | "tsx";
 };
 

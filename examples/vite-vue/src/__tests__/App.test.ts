@@ -7,6 +7,6 @@ describe("App", () => {
   it("should mount the App component", () => {
     const wrapper = mount(App);
 
-    expect(wrapper.findAll("svg")).toHaveLength(4);
+    expect(wrapper.findAll("svg")).toHaveLength(6);
   });
 });

@@ -8,7 +8,7 @@ export type MoniconPluginPayload = {
   icons: Icon[];
 };
 
-export type PromiseLike<T> = Promise<T> | T;
+type MaybePromise<T> = Promise<T> | T;
 
 export type MoniconPluginFile = {
   path: string;
@@ -39,16 +39,18 @@ export type MoniconPlugin<T = any> = (opts: T) => (
   name: string;
   generate: (
     context: MoniconPluginGenerateContext,
-  ) => PromiseLike<MoniconPluginFile[]>;
-  onPluginsLoad?: (context: MoniconPluginLoadContext) => PromiseLike<void>;
-  beforeGenerate?: (context: MoniconPluginGenerateContext) => PromiseLike<void>;
-  afterGenerate?: (context: MoniconPluginGenerateContext) => PromiseLike<void>;
+  ) => MaybePromise<MoniconPluginFile[]>;
+  onPluginsLoad?: (context: MoniconPluginLoadContext) => MaybePromise<void>;
+  beforeGenerate?: (
+    context: MoniconPluginGenerateContext,
+  ) => MaybePromise<void>;
+  afterGenerate?: (context: MoniconPluginGenerateContext) => MaybePromise<void>;
   beforeWriteFiles?: (
     context: MoniconPluginWriteFilesContext,
-  ) => PromiseLike<void>;
+  ) => MaybePromise<void>;
   afterWriteFiles?: (
     context: MoniconPluginWriteFilesContext,
-  ) => PromiseLike<void>;
+  ) => MaybePromise<void>;
 };
 
 export type MoniconPluginFunction = Awaited<ReturnType<MoniconPlugin>>;

@@ -1,14 +1,17 @@
 "use client";
 
-import { use, useEffect, useId, useState } from "react";
+import { use, useId, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 
-export function Mermaid({ chart }: { chart: string }) {
-  const [mounted, setMounted] = useState(false);
+const subscribe = () => () => {};
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+export function Mermaid({ chart }: { chart: string }) {
+  // Renders only in the browser: the server snapshot is false, the client one true
+  const mounted = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
 
   if (!mounted) return;
   return <MermaidContent chart={chart} />;

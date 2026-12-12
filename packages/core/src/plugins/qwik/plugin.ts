@@ -10,7 +10,7 @@ import {
 import { escapeJsxText } from "../helpers/markup";
 import { injectProps } from "../helpers/props";
 
-export type QwikPluginOptionsInternal = ComponentNameOptions;
+type QwikPluginOptionsInternal = ComponentNameOptions;
 
 export type QwikPluginOptions = GenericPluginOptions<QwikPluginOptionsInternal>;
 
