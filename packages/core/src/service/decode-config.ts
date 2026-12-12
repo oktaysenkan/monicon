@@ -46,9 +46,9 @@ const MoniconConfig = Schema.Struct({
     expected: "an array of strings",
   }),
   watch: Schema.optional(Schema.Boolean).annotate({ expected: "a boolean" }),
-  requireConfigFile: Schema.optional(Schema.Boolean).annotate({
-    expected: "a boolean",
-  }),
+  configFile: Schema.optional(
+    Schema.Literals(["optional", "required", "ignored"]),
+  ).annotate({ expected: '"optional", "required" or "ignored"' }),
   plugins: Schema.optional(Schema.Array(Plugin)).annotate({
     expected: "an array of functions",
   }),

@@ -12,7 +12,6 @@ export type ResolvedConfig = {
   readonly icons: ReadonlyArray<string>;
   readonly collections: ReadonlyArray<string>;
   readonly watch: boolean;
-  readonly requireConfigFile: boolean;
   readonly plugins: ReadonlyArray<MoniconPluginFunction>;
   readonly loaders: Readonly<Record<string, LoaderFunction>>;
   readonly network: MoniconNetworkOptions | undefined;
@@ -55,7 +54,6 @@ export const resolveConfig = Effect.fnUntraced(function* (
     icons: config.icons ?? [],
     collections: config.collections ?? [],
     watch: config.watch ?? false,
-    requireConfigFile: config.requireConfigFile ?? false,
     plugins: Arr.dedupe(config.plugins ?? []),
     loaders: config.loaders ?? {},
     network: config.network,

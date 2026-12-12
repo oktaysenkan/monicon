@@ -8,7 +8,7 @@ import {
   createProject,
   useFakeIconify,
 } from "@monicon/test-utils";
-import { bootstrap, type Icon } from "../src";
+import { bootstrap, type Icon, type MoniconConfig } from "../src";
 import { configFormats } from "./config-formats";
 
 const mainEntry = path.resolve(__dirname, "../dist/index.cjs");
@@ -39,10 +39,11 @@ const withoutRequireEsm = [
 ];
 
 /** The icons bootstrap() generates, in this process */
-const generatedIcons = async () => {
+const generatedIcons = async (options?: MoniconConfig) => {
   let icons: Icon[] = [];
 
   await bootstrap({
+    ...options,
     plugins: [
       (payload) => (
         (icons = payload.icons), { name: "capture", generate: () => [] }
@@ -147,11 +148,22 @@ describe("loading the config file", () => {
     const output = captureConsole();
     await createProject();
 
-    await expect(bootstrap({ requireConfigFile: true })).rejects.toMatchObject({
+    await expect(bootstrap({ configFile: "required" })).rejects.toMatchObject({
       name: "ConfigFileNotFoundError",
       message: expect.stringContaining("No config file found"),
     });
     expect(output.logs()).not.toContain("Starting icon generation");
+  });
+
+  it('loads the config file with configFile: "required"', async () => {
+    captureConsole();
+    await createProject({
+      "monicon.config.js": 'module.exports = { icons: ["mdi:account"] };',
+    });
+
+    expect(await generatedIcons({ configFile: "required" })).toEqual([
+      "mdi:account",
+    ]);
   });
 
   it("generates without a config file by default", async () => {
@@ -159,5 +171,27 @@ describe("loading the config file", () => {
     await createProject();
 
     await expect(bootstrap({ icons: ["mdi:home"] })).resolves.toBeDefined();
+  });
+
+  it('ignores the config file with configFile: "ignored"', async () => {
+    captureConsole();
+    await createProject({
+      "monicon.config.js": 'module.exports = { icons: ["mdi:account"] };',
+    });
+
+    expect(
+      await generatedIcons({ configFile: "ignored", icons: ["mdi:home"] }),
+    ).toEqual(["mdi:home"]);
+  });
+
+  it('doesn\'t load a broken config file with configFile: "ignored"', async () => {
+    captureConsole();
+    await createProject({
+      "monicon.config.js": 'module.exports = { icons: ["mdi:home" ',
+    });
+
+    expect(
+      await generatedIcons({ configFile: "ignored", icons: ["mdi:home"] }),
+    ).toEqual(["mdi:home"]);
   });
 });

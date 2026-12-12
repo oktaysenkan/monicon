@@ -71,6 +71,27 @@ npx @monicon/cli generate -w
 
 This is useful during development to see changes immediately. A failed generation doesn't stop the CLI: it logs the error and tries again on the next config change, or on its own when a request failed. See [When a generation fails](/docs/installation/library#when-a-generation-fails).
 
+### Add Icons
+
+Write icons into your project without a config file:
+
+```bash
+npx @monicon/cli add mdi:home lucide:check
+```
+
+`add` doesn't read, create or change a config file: it only writes the icons you name. Files already in the output folder stay; an icon added again is overwritten. It exits with code 1 when an icon can't be found, after adding the others.
+
+| Option                  | Default                | Description                                         |
+| ----------------------- | ---------------------- | --------------------------------------------------- |
+| `-f, --format <format>` | from `package.json`    | `react`, `native`, `qwik`, `vue`, `svelte` or `svg` |
+| `-o, --output <path>`   | `src/components/icons` | Where to write the icons                            |
+
+Without `--format`, the format comes from your `package.json` dependencies: `react-native`, `@builder.io/qwik`, `vue`, `svelte`, then `react`, and SVG files when none of them is there.
+
+```bash
+npx @monicon/cli add mdi:home --format vue --output src/icons
+```
+
 ### Help
 
 Display help information:

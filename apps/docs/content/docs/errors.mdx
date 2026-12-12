@@ -40,7 +40,7 @@ try {
 | ------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `InvalidIconNameError`    | `input`                       | An entry in `icons` isn't `prefix:name`.                                                                       |
 | `InvalidConfigError`      | `path`, `reason`              | The configuration doesn't have the right shape. `path` is where, such as `network.retries` or `icons.1`, and `reason` what is wrong there, such as `Expected a positive number`. |
-| `ConfigFileNotFoundError` | none                          | `requireConfigFile` is set and no config file exists.                                                          |
+| `ConfigFileNotFoundError` | none                          | `configFile` is `"required"` and no config file exists.                                                        |
 | `ConfigLoadError`         | `filepath`                    | The config file exists but can't be loaded, for example because of a syntax error.                            |
 | `IconSetFetchError`       | `url`, `status`               | A request to Iconify still fails after its retries. `status` is `null` for a network error or a timeout.      |
 | `LoaderError`             | `loader`                      | A loader threw or rejected.                                                                                    |

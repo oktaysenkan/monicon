@@ -25,7 +25,7 @@ export type MoniconError =
   | Named<"InvalidIconNameError", { input: string }>
   /** The config doesn't have the right shape; `path` is where ("icons.1"), `reason` what is wrong */
   | Named<"InvalidConfigError", { path: string; reason: string }>
-  /** `requireConfigFile` is set and no config file exists */
+  /** `configFile` is `"required"` and no config file exists */
   | Named<"ConfigFileNotFoundError">
   /** The config file exists but can't be loaded */
   | Named<"ConfigLoadError", { filepath: string }>

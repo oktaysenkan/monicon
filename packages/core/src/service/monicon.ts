@@ -106,11 +106,14 @@ export const layer = Layer.effect(
 
     return Monicon.of({
       start: Effect.fn("Monicon.start")(function* (options) {
-        const file = yield* configFile.find;
+        // From the options only: the config file is read after this
+        const mode = options?.configFile ?? "optional";
+
+        const file = mode === "ignored" ? null : yield* configFile.find;
 
         const config = yield* resolveConfig(file?.config, options);
 
-        if (config.requireConfigFile && !file)
+        if (mode === "required" && !file)
           return yield* new ConfigFileNotFoundError();
 
         const configFilePath = file?.filepath ?? "";

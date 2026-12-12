@@ -19,7 +19,7 @@ Every `@monicon/*` package needs Node.js 22.19 or later. Monicon 2.x ran on Node
 
 The undocumented `@monicon/core/utils` entry point is gone.
 
-- To find out whether a config file exists, call `bootstrap({ requireConfigFile: true })`: it fails with `ConfigFileNotFoundError` when there is none.
+- To find out whether a config file exists, call `bootstrap({ configFile: "required" })`: it fails with `ConfigFileNotFoundError` when there is none.
 - `getComponentName` is now exported from `@monicon/core/plugins`.
 
 ### A throwing `content` function fails the generation

@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { printAsError } from "./print-as-error";
 
-/** `requireConfigFile` is set and no config file exists. */
+/** `configFile` is `"required"` and no config file exists. */
 export class ConfigFileNotFoundError extends Schema.TaggedError<ConfigFileNotFoundError>()(
   "ConfigFileNotFoundError",
   {},

@@ -67,7 +67,7 @@ import { MoniconConfig } from "@monicon/core";
 | `watch`             | `boolean`                            | `false`   | Enable watch mode to automatically regenerate icons on config changes                             |
 | `network`           | `{ retries?: number; timeout?: number }` | see below | Retries and timeout of the requests to Iconify and of the loader `fetch`                     |
 | `logger`            | `MoniconLogger`                      | console   | Where Monicon's messages go, see [Logger](#logger)                                                |
-| `requireConfigFile` | `boolean`                            | `false`   | Fail with `ConfigFileNotFoundError` when no [config file](#config-file-formats) exists           |
+| `configFile`        | `"optional" \| "required" \| "ignored"` | `"optional"` | `"required"` fails with `ConfigFileNotFoundError` when no [config file](#config-file-formats) exists; `"ignored"` doesn't look for one and uses only the options passed to `bootstrap()` |
 
 Monicon checks the configuration before generating. A value of the wrong type, such as `icons: "mdi:home"` or `icons: ["mdi:home", 1]`, fails with an [`InvalidConfigError`](/docs/errors) that says where it is (`icons`, `icons.1`) and what is expected there.
 

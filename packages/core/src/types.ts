@@ -23,8 +23,13 @@ export type MoniconConfig = {
   plugins?: MoniconPluginFunction[];
   loaders?: Record<string, LoaderFunction>;
   collections?: string[];
-  /** Fail with `ConfigFileNotFoundError` when no config file exists. Default false. */
-  requireConfigFile?: boolean;
+  /**
+   * How to treat the config file. Set it in the options passed to `bootstrap()`, not in the file.
+   * - `"optional"` (default): merge the options over the config file, when there is one.
+   * - `"required"`: fail with `ConfigFileNotFoundError` when there is none.
+   * - `"ignored"`: don't look for one; use only the options.
+   */
+  configFile?: "optional" | "required" | "ignored";
   network?: MoniconNetworkOptions;
   /**
    * Where Monicon's messages go, instead of the console. It gets the messages without the

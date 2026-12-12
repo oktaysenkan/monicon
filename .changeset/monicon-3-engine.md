@@ -15,7 +15,7 @@ Monicon 3.0 rewrites the engine. Your config, plugins and loaders keep working; 
 Breaking changes:
 
 - Every package needs Node.js 22.19 or later.
-- The undocumented `@monicon/core/utils` entry point is removed. Use `bootstrap({ requireConfigFile: true })` to require a config file; `getComponentName` is now exported from `@monicon/core/plugins`.
+- The undocumented `@monicon/core/utils` entry point is removed. Use `bootstrap({ configFile: "required" })` to require a config file; `getComponentName` is now exported from `@monicon/core/plugins`.
 - A `content` function of the generic plugin that throws now fails the generation with a `PluginError` instead of skipping the icon.
 - Errors that stop a generation are named Monicon errors (`InvalidIconNameError`, `InvalidConfigError`, `ConfigFileNotFoundError`, `ConfigLoadError`, `IconSetFetchError`, `LoaderError`, `PluginError`, `FileWriteError`), with the 2.x wording (without the `[Monicon]` prefix). Check them with the new `isMoniconError()`.
 - `bootstrap()` resolves to a handle with `stop()` instead of `undefined`.
