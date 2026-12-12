@@ -7,7 +7,12 @@ type Inspect = (value: unknown, options?: object) => string;
  * prints tagged errors as their fields only, which would hide the message from anyone reading
  * Monicon's logs.
  */
-function inspectAsError(this: Error, _depth: number, options: object, inspect: Inspect) {
+function inspectAsError(
+  this: Error,
+  _depth: number,
+  options: object,
+  inspect: Inspect,
+) {
   return inspect(this, { ...options, customInspect: false });
 }
 

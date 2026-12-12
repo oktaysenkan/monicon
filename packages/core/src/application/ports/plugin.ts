@@ -34,20 +34,20 @@ export type MoniconPluginWriteFilesContext = MoniconPluginContext<{
 }>;
 
 export type MoniconPlugin<T = any> = (opts: T) => (
-  payload: MoniconPluginPayload
+  payload: MoniconPluginPayload,
 ) => {
   name: string;
   generate: (
-    context: MoniconPluginGenerateContext
+    context: MoniconPluginGenerateContext,
   ) => PromiseLike<MoniconPluginFile[]>;
   onPluginsLoad?: (context: MoniconPluginLoadContext) => PromiseLike<void>;
   beforeGenerate?: (context: MoniconPluginGenerateContext) => PromiseLike<void>;
   afterGenerate?: (context: MoniconPluginGenerateContext) => PromiseLike<void>;
   beforeWriteFiles?: (
-    context: MoniconPluginWriteFilesContext
+    context: MoniconPluginWriteFilesContext,
   ) => PromiseLike<void>;
   afterWriteFiles?: (
-    context: MoniconPluginWriteFilesContext
+    context: MoniconPluginWriteFilesContext,
   ) => PromiseLike<void>;
 };
 

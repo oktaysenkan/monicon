@@ -26,7 +26,7 @@ const start = Effect.fnUntraced(function* (options: MoniconConfig | undefined) {
 
   yield* Monicon.use((monicon) => monicon.start(options)).pipe(
     Scope.provide(scope),
-    Effect.onError(() => Scope.close(scope, Exit.void))
+    Effect.onError(() => Scope.close(scope, Exit.void)),
   );
 
   return scope;
@@ -38,7 +38,9 @@ const start = Effect.fnUntraced(function* (options: MoniconConfig | undefined) {
  * @param options - The options, merged over the config file
  * @returns Once the first generation is done, a handle to stop watching
  */
-export const bootstrap = async (options?: MoniconConfig): Promise<MoniconHandle> => {
+export const bootstrap = async (
+  options?: MoniconConfig,
+): Promise<MoniconHandle> => {
   const scope = await runtime.runPromise(start(options));
 
   let stopped: Promise<void> | undefined;

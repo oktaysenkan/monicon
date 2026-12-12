@@ -4,22 +4,26 @@ import * as prettier from "prettier";
 import { MoniconPlugin } from "../types";
 import templates from "./templates";
 import { generic, GenericPluginOptions } from "../generic";
-import { ComponentNameOptions, getComponentName } from "../helpers/component-name";
+import {
+  ComponentNameOptions,
+  getComponentName,
+} from "../helpers/component-name";
 import { injectProps } from "../helpers/props";
 import { convertWithProtectedText } from "../helpers/markup";
 
 export type ReactPluginOptionsInternal = ComponentNameOptions & {
   format?: "jsx" | "tsx";
-}
+};
 
-export type ReactPluginOptions = GenericPluginOptions<ReactPluginOptionsInternal>;
+export type ReactPluginOptions =
+  GenericPluginOptions<ReactPluginOptionsInternal>;
 
 /**
  * React plugin to generate icon files
  * @param options - The options for the plugin
  */
-export const react: MoniconPlugin<ReactPluginOptions> =
-  (_options) => generic({
+export const react: MoniconPlugin<ReactPluginOptions> = (_options) =>
+  generic({
     name: "monicon-react-plugin",
     extension: _options?.format ?? "tsx",
     content: async (icon) => {

@@ -14,7 +14,9 @@ export type LoaderContext = {
 };
 
 /** A loader function as `loaders` in the config holds it. */
-export type LoaderFunction = (context: LoaderContext) => Promise<LoaderResult> | LoaderResult;
+export type LoaderFunction = (
+  context: LoaderContext,
+) => Promise<LoaderResult> | LoaderResult;
 
 export type Loader<T = any> = (input: T) => LoaderFunction;
 

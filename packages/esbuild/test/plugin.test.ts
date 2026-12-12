@@ -4,7 +4,12 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import * as esbuild from "esbuild";
 import semver from "semver";
 import { generic } from "@monicon/core/plugins";
-import { captureConsole, createProject, fakeIconify, useFakeIconify } from "@monicon/test-utils";
+import {
+  captureConsole,
+  createProject,
+  fakeIconify,
+  useFakeIconify,
+} from "@monicon/test-utils";
 import { monicon } from "../src";
 
 const buildOptions = (cwd: string): esbuild.BuildOptions => ({
@@ -27,7 +32,9 @@ const buildOptions = (cwd: string): esbuild.BuildOptions => ({
   ],
 });
 
-const entry = { "src/index.js": 'import home from "./icons/mdi/home.js";\nconsole.log(home);' };
+const entry = {
+  "src/index.js": 'import home from "./icons/mdi/home.js";\nconsole.log(home);',
+};
 
 describe("esbuild plugin", () => {
   useFakeIconify();
@@ -60,8 +67,12 @@ describe("esbuild plugin shutdown", () => {
 
   it("stops watching the config when the context is disposed", async () => {
     captureConsole();
-    const config = (icons: string[]) => `module.exports = { icons: ${JSON.stringify(icons)} };`;
-    const project = await createProject({ ...entry, "monicon.config.js": config(["mdi:home"]) });
+    const config = (icons: string[]) =>
+      `module.exports = { icons: ${JSON.stringify(icons)} };`;
+    const project = await createProject({
+      ...entry,
+      "monicon.config.js": config(["mdi:home"]),
+    });
 
     const ctx = await esbuild.context({
       ...buildOptions(project.path),
@@ -83,7 +94,10 @@ describe("esbuild plugin shutdown", () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
     await ctx.dispose();
 
-    await project.writeFile("monicon.config.js", config(["mdi:home", "mdi:account"]));
+    await project.writeFile(
+      "monicon.config.js",
+      config(["mdi:home", "mdi:account"]),
+    );
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
     expect(await project.exists("src/icons/mdi/account.js")).toBe(false);
@@ -92,10 +106,13 @@ describe("esbuild plugin shutdown", () => {
 
 describe("package.json", () => {
   const { peerDependencies } = JSON.parse(
-    fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8")
+    fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8"),
   );
 
-  it.each(["0.17.19", "0.21.5", "0.25.0", "0.28.2"])("supports esbuild %s", (version) => {
-    expect(semver.satisfies(version, peerDependencies.esbuild)).toBe(true);
-  });
+  it.each(["0.17.19", "0.21.5", "0.25.0", "0.28.2"])(
+    "supports esbuild %s",
+    (version) => {
+      expect(semver.satisfies(version, peerDependencies.esbuild)).toBe(true);
+    },
+  );
 });

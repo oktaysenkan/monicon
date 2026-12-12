@@ -1,7 +1,7 @@
 export const decodeEntities = (text: string) =>
   text
     .replace(/&#x([0-9a-f]+);/gi, (_m, hex) =>
-      String.fromCodePoint(parseInt(hex, 16))
+      String.fromCodePoint(parseInt(hex, 16)),
     )
     .replace(/&#(\d+);/g, (_m, dec) => String.fromCodePoint(Number(dec)))
     .replace(/&lt;/g, "<")
@@ -48,7 +48,7 @@ export const escapeSvelteText = (markup: string) => {
  */
 export const convertWithProtectedText = (
   markup: string,
-  convert: (markup: string) => string
+  convert: (markup: string) => string,
 ) => {
   const texts: string[] = [];
 
@@ -60,12 +60,12 @@ export const convertWithProtectedText = (
       texts.push(decodeEntities(text));
 
       return `>__MONICON_TEXT_${texts.length - 1}__<`;
-    }
+    },
   );
 
   return convert(protectedMarkup).replace(
     /__MONICON_TEXT_(\d+)__/g,
-    (_match, index) => `{${JSON.stringify(texts[Number(index)])}}`
+    (_match, index) => `{${JSON.stringify(texts[Number(index)])}}`,
   );
 };
 

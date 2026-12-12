@@ -2,10 +2,10 @@ import { pascalCase } from "change-case-all";
 import type { Icon } from "../../domain/icon";
 
 export type ComponentNameOptions = {
-    prefix?: ((icon: Icon) => string | undefined) | string;
-    suffix?: ((icon: Icon) => string | undefined) | string;
-    componentName?: (icon: Icon) => string | undefined;
-}
+  prefix?: ((icon: Icon) => string | undefined) | string;
+  suffix?: ((icon: Icon) => string | undefined) | string;
+  componentName?: (icon: Icon) => string | undefined;
+};
 
 /**
  * Strip leading digits from a string
@@ -13,8 +13,8 @@ export type ComponentNameOptions = {
  * @returns The string with leading digits removed
  */
 export const alphaNumericOnly = (input: string) => {
-    return input.replace(/[^a-zA-Z0-9]/g, "");
-}
+  return input.replace(/[^a-zA-Z0-9]/g, "");
+};
 
 /**
  * Generate a component name from an icon name
@@ -22,8 +22,8 @@ export const alphaNumericOnly = (input: string) => {
  * @returns The component name
  */
 export const generateComponentName = (iconName: string) => {
-    return alphaNumericOnly(pascalCase(iconName))
-}
+  return alphaNumericOnly(pascalCase(iconName));
+};
 
 /**
  * Get a component name from an icon
@@ -32,17 +32,17 @@ export const generateComponentName = (iconName: string) => {
  * @returns The component name
  */
 export const getComponentName = (icon: Icon, options: ComponentNameOptions) => {
-    const componentName = generateComponentName(icon.name);
+  const componentName = generateComponentName(icon.name);
 
-    const prefix =
-        typeof options?.prefix === "function"
-            ? options.prefix(icon)
-            : (options?.prefix ?? "");
+  const prefix =
+    typeof options?.prefix === "function"
+      ? options.prefix(icon)
+      : (options?.prefix ?? "");
 
-    const suffix =
-        typeof options?.suffix === "function"
-            ? options.suffix(icon)
-            : (options?.suffix ?? "");
+  const suffix =
+    typeof options?.suffix === "function"
+      ? options.suffix(icon)
+      : (options?.suffix ?? "");
 
-    return `${prefix}${componentName}${suffix}`;
+  return `${prefix}${componentName}${suffix}`;
 };

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { captureConsole, createProject, fakeIconify, useFakeIconify } from "@monicon/test-utils";
+import {
+  captureConsole,
+  createProject,
+  fakeIconify,
+  useFakeIconify,
+} from "@monicon/test-utils";
 import { bootstrap, isMoniconError, type MoniconConfig } from "../src";
 import { svg } from "../src/plugins";
 import { iconsFor } from "./plugins/generate";
@@ -21,7 +26,9 @@ describe("collecting icons from Iconify", () => {
     it("returns the alias, not its parent", async () => {
       fakeIconify.addSet({
         prefix: "logos",
-        icons: { "apache-http": { body: '<path d="M1 1"/>', width: 128, height: 256 } },
+        icons: {
+          "apache-http": { body: '<path d="M1 1"/>', width: 128, height: 256 },
+        },
         aliases: { apache: { parent: "apache-http" } },
       });
 
@@ -35,10 +42,13 @@ describe("collecting icons from Iconify", () => {
       const icons = await byName({ collections: ["mdi"] });
 
       const mdi = require("@iconify/json/json/mdi.json");
-      const expected = Object.keys(mdi.icons).length + Object.keys(mdi.aliases).length;
+      const expected =
+        Object.keys(mdi.icons).length + Object.keys(mdi.aliases).length;
 
       expect(Object.keys(icons)).toHaveLength(expected);
-      expect(icons["mdi:arrow-down-drop"].body).toBe(icons["mdi:menu-down"].body);
+      expect(icons["mdi:arrow-down-drop"].body).toBe(
+        icons["mdi:menu-down"].body,
+      );
     });
   });
 
@@ -49,14 +59,20 @@ describe("collecting icons from Iconify", () => {
   });
 
   it("splits long lists of names into several requests", async () => {
-    const names = Array.from({ length: 80 }, (_, index) => `mdi:icon-number-${index}`);
+    const names = Array.from(
+      { length: 80 },
+      (_, index) => `mdi:icon-number-${index}`,
+    );
 
     await byName({ icons: names });
 
     expect(fakeIconify.state.calls.length).toBeGreaterThan(1);
-    const namesLength = (url: string) => new URL(url).searchParams.get("icons")!.replaceAll(",", "").length;
+    const namesLength = (url: string) =>
+      new URL(url).searchParams.get("icons")!.replaceAll(",", "").length;
 
-    expect(fakeIconify.state.calls.every((url) => namesLength(url) <= 400)).toBe(true);
+    expect(
+      fakeIconify.state.calls.every((url) => namesLength(url) <= 400),
+    ).toBe(true);
   });
 
   describe("missing icons", () => {
@@ -66,7 +82,9 @@ describe("collecting icons from Iconify", () => {
       const icons = await byName({ icons: ["mdii:home", "mdi:home"] });
 
       expect(Object.keys(icons)).toEqual(["mdi:home"]);
-      expect(output.warnings()).toContain('[Monicon] Unknown icon collection "mdii"');
+      expect(output.warnings()).toContain(
+        '[Monicon] Unknown icon collection "mdii"',
+      );
       expect(output.warnings()).toContain('"mdii:home"');
     });
 
@@ -76,7 +94,9 @@ describe("collecting icons from Iconify", () => {
       const icons = await byName({ icons: ["mdi:home", "mdi:does-not-exist"] });
 
       expect(Object.keys(icons)).toEqual(["mdi:home"]);
-      expect(output.warnings()).toContain('Icon "mdi:does-not-exist" was not found');
+      expect(output.warnings()).toContain(
+        'Icon "mdi:does-not-exist" was not found',
+      );
     });
 
     it("skips an unknown entry in `collections` with a warning", async () => {
@@ -85,7 +105,9 @@ describe("collecting icons from Iconify", () => {
       const icons = await byName({ collections: ["not-a-collection"] });
 
       expect(icons).toEqual({});
-      expect(output.warnings()).toContain('Unknown icon collection "not-a-collection"');
+      expect(output.warnings()).toContain(
+        'Unknown icon collection "not-a-collection"',
+      );
     });
   });
 
@@ -94,9 +116,10 @@ describe("collecting icons from Iconify", () => {
     await createProject();
     fakeIconify.state.failStatus = 502;
 
-    const error = await bootstrap({ icons: ["mdi:home"], plugins: [svg({ outputPath: "out" })] }).catch(
-      (error: unknown) => error
-    );
+    const error = await bootstrap({
+      icons: ["mdi:home"],
+      plugins: [svg({ outputPath: "out" })],
+    }).catch((error: unknown) => error);
 
     expect(isMoniconError(error)).toBe(true);
     expect(error).toMatchObject({

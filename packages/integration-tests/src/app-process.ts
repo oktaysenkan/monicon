@@ -5,7 +5,10 @@ import path from "node:path";
 
 const require = createRequire(import.meta.url);
 
-export const repoRoot = path.resolve(path.dirname(require.resolve("../package.json")), "../..");
+export const repoRoot = path.resolve(
+  path.dirname(require.resolve("../package.json")),
+  "../..",
+);
 
 /** A command line of an app's own bundler, as its `package.json` scripts run it */
 export type Command = {
@@ -25,14 +28,17 @@ export type Exit = { code: number | null; signal: NodeJS.Signals | null };
 const appEnv = (): NodeJS.ProcessEnv => {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(
-      ([name]) => name !== "NODE_ENV" && name !== "TEST" && !name.startsWith("VITEST")
-    )
+      ([name]) =>
+        name !== "NODE_ENV" && name !== "TEST" && !name.startsWith("VITEST"),
+    ),
   );
   const preload = require.resolve("./preload.cjs");
 
   return {
     ...env,
-    NODE_OPTIONS: [env.NODE_OPTIONS, `--require ${preload}`].filter(Boolean).join(" "),
+    NODE_OPTIONS: [env.NODE_OPTIONS, `--require ${preload}`]
+      .filter(Boolean)
+      .join(" "),
     NO_COLOR: "1",
     FORCE_COLOR: "0",
     NEXT_TELEMETRY_DISABLED: "1",
@@ -64,13 +70,17 @@ export class AppProcess {
 
   constructor(cwd: string, command: Command) {
     // Run the script with node itself, so the signals the test sends reach the bundler
-    this.child = spawn(process.execPath, [resolveBin(cwd, command.bin), ...command.args], {
-      cwd,
-      env: { ...appEnv(), ...command.env },
-      detached: true,
-      // An open stdin, as in a terminal: a watching Rollup ends when its stdin does
-      stdio: ["pipe", "pipe", "pipe"],
-    });
+    this.child = spawn(
+      process.execPath,
+      [resolveBin(cwd, command.bin), ...command.args],
+      {
+        cwd,
+        env: { ...appEnv(), ...command.env },
+        detached: true,
+        // An open stdin, as in a terminal: a watching Rollup ends when its stdin does
+        stdio: ["pipe", "pipe", "pipe"],
+      },
+    );
 
     this.child.stdout!.on("data", (chunk) => (this.text += chunk));
     this.child.stderr!.on("data", (chunk) => (this.text += chunk));
@@ -99,8 +109,12 @@ export class AppProcess {
       const match = pattern.exec(this.text.slice(from));
 
       if (match) return from + match.index + match[0].length;
-      if (exit) throw this.error(`exited (${describeExit(exit)}) before printing ${pattern}`);
-      if (Date.now() > deadline) throw this.error(`printed no ${pattern} within ${timeout} ms`);
+      if (exit)
+        throw this.error(
+          `exited (${describeExit(exit)}) before printing ${pattern}`,
+        );
+      if (Date.now() > deadline)
+        throw this.error(`printed no ${pattern} within ${timeout} ms`);
 
       await sleep(100);
     }
@@ -108,7 +122,10 @@ export class AppProcess {
 
   /** Wait for the app to exit by itself */
   async waitForExit(timeout: number) {
-    const exit = await Promise.race([this.exited, sleep(timeout).then(() => null)]);
+    const exit = await Promise.race([
+      this.exited,
+      sleep(timeout).then(() => null),
+    ]);
 
     if (!exit) throw this.error(`did not exit within ${timeout} ms`);
 
@@ -121,7 +138,11 @@ export class AppProcess {
    * it forks, with or without Monicon.
    */
   signalAll(signal: NodeJS.Signals) {
-    spawnSync("pkill", [`-${signal.replace(/^SIG/, "")}`, "-g", String(this.child.pid)]);
+    spawnSync("pkill", [
+      `-${signal.replace(/^SIG/, "")}`,
+      "-g",
+      String(this.child.pid),
+    ]);
   }
 
   /** Whether any process of the app's group, its own or one it started, is still running */
@@ -135,21 +156,29 @@ export class AppProcess {
   }
 
   error(message: string) {
-    return new Error(`The app ${message}. Its output:\n${this.text.slice(-6000)}`);
+    return new Error(
+      `The app ${message}. Its output:\n${this.text.slice(-6000)}`,
+    );
   }
 }
 
 export const describeExit = (exit: Exit) =>
   exit.signal ? `signal ${exit.signal}` : `exit code ${exit.code}`;
 
-export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+export const sleep = (ms: number) =>
+  new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Poll `check` until it returns true */
-export const waitUntil = async (check: () => boolean, timeout: number, what: string) => {
+export const waitUntil = async (
+  check: () => boolean,
+  timeout: number,
+  what: string,
+) => {
   const deadline = Date.now() + timeout;
 
   while (!check()) {
-    if (Date.now() > deadline) throw new Error(`Timed out after ${timeout} ms waiting for ${what}`);
+    if (Date.now() > deadline)
+      throw new Error(`Timed out after ${timeout} ms waiting for ${what}`);
 
     await sleep(100);
   }

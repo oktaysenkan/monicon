@@ -6,7 +6,7 @@ export const config = {
 };
 
 const interMedium = fetch(
-  new URL("../../public/Inter-Medium.ttf", import.meta.url)
+  new URL("../../public/Inter-Medium.ttf", import.meta.url),
 ).then((res) => res.arrayBuffer());
 
 const dotPattern = `
@@ -17,7 +17,7 @@ const dotPattern = `
 
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse
+  res: NextApiResponse,
 ) {
   const [interMediumFont] = await Promise.all([interMedium]);
 
@@ -56,6 +56,6 @@ export default async function handler(
           weight: 500,
         },
       ],
-    }
+    },
   );
 }

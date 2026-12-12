@@ -10,14 +10,26 @@ vi.mock("fs");
 vi.mock("fs/promises");
 
 // No config file: only the options passed to bootstrap()
-vi.mock("../src/infrastructure/config-file/cosmiconfig-config-file", async () => {
-  const { Effect, Layer } = await import("effect");
-  const { ConfigFile } = await import("../src/application/ports/config-file");
+vi.mock(
+  "../src/infrastructure/config-file/cosmiconfig-config-file",
+  async () => {
+    const { Effect, Layer } = await import("effect");
+    const { ConfigFile } = await import("../src/application/ports/config-file");
 
-  return { layer: Layer.succeed(ConfigFile, ConfigFile.of({ find: Effect.succeed(null), load: () => Effect.die("unused") })) };
-});
+    return {
+      layer: Layer.succeed(
+        ConfigFile,
+        ConfigFile.of({
+          find: Effect.succeed(null),
+          load: () => Effect.die("unused"),
+        }),
+      ),
+    };
+  },
+);
 
-const writtenFiles = () => Object.keys(vol.toJSON(process.cwd(), undefined, true)).sort();
+const writtenFiles = () =>
+  Object.keys(vol.toJSON(process.cwd(), undefined, true)).sort();
 
 describe("bootstrap", () => {
   useFakeIconify();
@@ -34,7 +46,10 @@ describe("bootstrap", () => {
       plugins: [svg({ outputPath: "icons" })],
     });
 
-    expect(writtenFiles()).toEqual(["icons/lucide/heart.svg", "icons/mdi/home.svg"]);
+    expect(writtenFiles()).toEqual([
+      "icons/lucide/heart.svg",
+      "icons/mdi/home.svg",
+    ]);
   });
 
   it("runs every plugin instance, including ones with the same name", async () => {
@@ -75,7 +90,7 @@ describe("bootstrap", () => {
       message: 'Invalid icon format: home. Expected format: "prefix:name"',
     });
     expect(inspect(error)).toContain(
-      'InvalidIconNameError: Invalid icon format: home. Expected format: "prefix:name"'
+      'InvalidIconNameError: Invalid icon format: home. Expected format: "prefix:name"',
     );
     expect(writtenFiles()).toEqual([]);
   });
@@ -88,13 +103,18 @@ describe("isMoniconError", () => {
 
     expect(isMoniconError(new Error("boom"))).toBe(false);
     expect(isMoniconError(named)).toBe(false);
-    expect(isMoniconError({ name: "InvalidIconNameError", _tag: "InvalidIconNameError" })).toBe(false);
+    expect(
+      isMoniconError({
+        name: "InvalidIconNameError",
+        _tag: "InvalidIconNameError",
+      }),
+    ).toBe(false);
     expect(isMoniconError(undefined)).toBe(false);
   });
 
   it("recognises a Monicon error created in another realm", () => {
     const error = runInNewContext(
-      'Object.assign(new Error("x"), { name: "InvalidIconNameError", _tag: "InvalidIconNameError" })'
+      'Object.assign(new Error("x"), { name: "InvalidIconNameError", _tag: "InvalidIconNameError" })',
     );
 
     expect(error instanceof Error).toBe(false);

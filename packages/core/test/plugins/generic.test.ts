@@ -14,11 +14,18 @@ const icon = (name: string): Icon => ({
 describe("generic plugin", () => {
   it("writes each icon to its own file", async () => {
     const files = await generateFiles(
-      generic({ outputPath: "out", extension: "txt", content: (icon) => icon.name }),
-      [icon("mdi:home"), icon("lucide:heart")]
+      generic({
+        outputPath: "out",
+        extension: "txt",
+        content: (icon) => icon.name,
+      }),
+      [icon("mdi:home"), icon("lucide:heart")],
     );
 
-    expect(files).toEqual({ "out/mdi/home.txt": "mdi:home", "out/lucide/heart.txt": "lucide:heart" });
+    expect(files).toEqual({
+      "out/mdi/home.txt": "mdi:home",
+      "out/lucide/heart.txt": "lucide:heart",
+    });
   });
 
   it("skips an icon without content and warns about it through the context's logger", async () => {
@@ -31,11 +38,13 @@ describe("generic plugin", () => {
         content: (icon) => (icon.name === "mdi:home" ? "" : icon.svg),
       }),
       [icon("mdi:home"), icon("mdi:account")],
-      logger
+      logger,
     );
 
     expect(Object.keys(files)).toEqual(["out/mdi/account.svg"]);
-    expect(messages("warn")).toEqual(['No content found for icon "mdi:home" in "g" plugin']);
+    expect(messages("warn")).toEqual([
+      'No content found for icon "mdi:home" in "g" plugin',
+    ]);
   });
 
   it("rejects when the content function throws", async () => {
@@ -50,13 +59,17 @@ describe("generic plugin", () => {
           },
         }),
         [icon("mdi:home")],
-        recordingLogger().logger
-      )
+        recordingLogger().logger,
+      ),
     ).rejects.toBe(cause);
   });
 
   it("skips every icon when no content option is given", async () => {
-    const files = await generateFiles(generic({ outputPath: "out" }), [icon("mdi:home")], recordingLogger().logger);
+    const files = await generateFiles(
+      generic({ outputPath: "out" }),
+      [icon("mdi:home")],
+      recordingLogger().logger,
+    );
 
     expect(files).toEqual({});
   });

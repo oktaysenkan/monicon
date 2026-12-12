@@ -3,7 +3,10 @@ import type { IconSetFetchError } from "../../domain/errors/icon-set-fetch-error
 import type { InvalidIconNameError } from "../../domain/errors/invalid-icon-name-error";
 import { LoaderError } from "../../domain/errors/loader-error";
 import type { Icon } from "../../domain/icon";
-import { iconFromIconSet, iconsFromCollection } from "../../domain/iconify/icon-set";
+import {
+  iconFromIconSet,
+  iconsFromCollection,
+} from "../../domain/iconify/icon-set";
 import { Issue } from "../../domain/issue";
 import { iconFromSvg } from "../../domain/svg/svg-icon";
 import { parseIconName } from "../../domain/value-objects/icon-name";
@@ -26,7 +29,10 @@ export type CollectedIcons = {
   readonly issues: Issue[];
 };
 
-export type CollectIconsError = InvalidIconNameError | IconSetFetchError | LoaderError;
+export type CollectIconsError =
+  | InvalidIconNameError
+  | IconSetFetchError
+  | LoaderError;
 
 type SourceResult = { icons: Icon[]; issues: Issue[] };
 
@@ -46,9 +52,12 @@ const concat = (results: ReadonlyArray<SourceResult>): SourceResult => ({
 });
 
 /** Group icon names by prefix, keeping the first-seen order and dropping duplicates. */
-const groupByPrefix = (names: ReadonlyArray<{ prefix: string; name: string }>) =>
+const groupByPrefix = (
+  names: ReadonlyArray<{ prefix: string; name: string }>,
+) =>
   Record.toEntries(Arr.groupBy(names, ({ prefix }) => prefix)).map(
-    ([prefix, group]) => [prefix, Arr.dedupe(group.map(({ name }) => name))] as const
+    ([prefix, group]) =>
+      [prefix, Arr.dedupe(group.map(({ name }) => name))] as const,
   );
 
 /**
@@ -60,7 +69,7 @@ const groupByPrefix = (names: ReadonlyArray<{ prefix: string; name: string }>) =
  * logger that logs where this Effect does.
  */
 export const collectIcons = Effect.fn("collectIcons")(function* (
-  input: CollectIconsInput
+  input: CollectIconsInput,
 ): Effect.fn.Return<CollectedIcons, CollectIconsError, IconSets | LoaderFetch> {
   const iconSets = yield* IconSets;
   const loaderFetch = yield* (yield* LoaderFetch).make;
@@ -72,31 +81,39 @@ export const collectIcons = Effect.fn("collectIcons")(function* (
     const results = yield* Effect.forEach(
       groupByPrefix(names),
       ([prefix, names]) =>
-        Effect.map(iconSets.fetchIconSet(prefix, names), (iconSet): SourceResult => {
-          if (!iconSet) {
-            return {
-              icons: [],
-              issues: [
-                Issue.UnknownCollection({
-                  source: "icons",
-                  prefix,
-                  icons: names.map((name) => `${prefix}:${name}`),
-                }),
-              ],
-            };
-          }
+        Effect.map(
+          iconSets.fetchIconSet(prefix, names),
+          (iconSet): SourceResult => {
+            if (!iconSet) {
+              return {
+                icons: [],
+                issues: [
+                  Issue.UnknownCollection({
+                    source: "icons",
+                    prefix,
+                    icons: names.map((name) => `${prefix}:${name}`),
+                  }),
+                ],
+              };
+            }
 
-          return concat(
-            names.map((name) => {
-              const icon = iconFromIconSet(iconSet, name);
+            return concat(
+              names.map((name) => {
+                const icon = iconFromIconSet(iconSet, name);
 
-              return icon
-                ? { icons: [icon], issues: [] }
-                : { icons: [], issues: [Issue.IconNotFound({ icon: `${prefix}:${name}` })] };
-            })
-          );
-        }),
-      { concurrency: "unbounded" }
+                return icon
+                  ? { icons: [icon], issues: [] }
+                  : {
+                      icons: [],
+                      issues: [
+                        Issue.IconNotFound({ icon: `${prefix}:${name}` }),
+                      ],
+                    };
+              }),
+            );
+          },
+        ),
+      { concurrency: "unbounded" },
     );
 
     return concat(results);
@@ -112,39 +129,60 @@ export const collectIcons = Effect.fn("collectIcons")(function* (
             ? { icons: iconsFromCollection(iconSet), issues: [] }
             : {
                 icons: [],
-                issues: [Issue.UnknownCollection({ source: "collections", prefix, icons: [] })],
-              }
+                issues: [
+                  Issue.UnknownCollection({
+                    source: "collections",
+                    prefix,
+                    icons: [],
+                  }),
+                ],
+              },
       ),
-    { concurrency: "unbounded" }
+    { concurrency: "unbounded" },
   ).pipe(Effect.map(concat));
 
   const fromLoaders = Effect.forEach(
     Object.entries(input.loaders),
     ([loader, load]) =>
-      tryPromiseSettled((signal) => load({ fetch: loaderFetch(signal), logger })).pipe(
+      tryPromiseSettled((signal) =>
+        load({ fetch: loaderFetch(signal), logger }),
+      ).pipe(
         Effect.flatMap(decodeLoaderResult),
         Effect.mapError((cause) => new LoaderError({ loader, cause })),
         Effect.map((svgs) =>
           concat(
             Object.entries(svgs).map(([name, svg]): SourceResult => {
-              const icon = Predicate.isString(svg) ? iconFromSvg(`${loader}:${name}`, svg) : null;
+              const icon = Predicate.isString(svg)
+                ? iconFromSvg(`${loader}:${name}`, svg)
+                : null;
 
               return icon
                 ? { icons: [icon], issues: [] }
-                : { icons: [], issues: [Issue.InvalidSvg({ loader, icon: `${loader}:${name}` })] };
-            })
-          )
-        )
+                : {
+                    icons: [],
+                    issues: [
+                      Issue.InvalidSvg({ loader, icon: `${loader}:${name}` }),
+                    ],
+                  };
+            }),
+          ),
+        ),
       ),
-    { concurrency: "unbounded" }
+    { concurrency: "unbounded" },
   ).pipe(Effect.map(concat));
 
-  const results = yield* Effect.all([fromIconNames, fromLoaders, fromCollections], {
-    concurrency: "unbounded",
-  });
+  const results = yield* Effect.all(
+    [fromIconNames, fromLoaders, fromCollections],
+    {
+      concurrency: "unbounded",
+    },
+  );
 
   const { icons, issues } = concat(results);
 
   // An icon from a later source replaces the one with the same name from an earlier source
-  return { icons: Record.values(Record.fromIterableBy(icons, (icon) => icon.name)), issues };
+  return {
+    icons: Record.values(Record.fromIterableBy(icons, (icon) => icon.name)),
+    issues,
+  };
 });

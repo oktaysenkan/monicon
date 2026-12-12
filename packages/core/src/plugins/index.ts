@@ -8,4 +8,7 @@ export * from "./debugger";
 export * from "./clean";
 export * from "./types";
 export * from "./generic";
-export { getComponentName, type ComponentNameOptions } from "./helpers/component-name";
+export {
+  getComponentName,
+  type ComponentNameOptions,
+} from "./helpers/component-name";

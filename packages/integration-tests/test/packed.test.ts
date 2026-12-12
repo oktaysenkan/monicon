@@ -23,14 +23,20 @@ const packages: Record<string, string[]> = {
 
 /** The version of a package the repository uses, to install the same one */
 const repoVersion = (name: string) =>
-  JSON.parse(fs.readFileSync(path.join(repoRoot, "node_modules", name, "package.json"), "utf8"))
-    .version as string;
+  JSON.parse(
+    fs.readFileSync(
+      path.join(repoRoot, "node_modules", name, "package.json"),
+      "utf8",
+    ),
+  ).version as string;
 
 const run = (command: string, args: string[], cwd: string) => {
   const result = spawnSync(command, args, { cwd, encoding: "utf8" });
 
   if (result.status !== 0) {
-    throw new Error(`${command} ${args.join(" ")} failed:\n${result.stdout}\n${result.stderr}`);
+    throw new Error(
+      `${command} ${args.join(" ")} failed:\n${result.stdout}\n${result.stderr}`,
+    );
   }
 
   return result.stdout;
@@ -132,16 +138,33 @@ await esbuild.build({
  */
 const typeUse = (commonJs: boolean) => {
   const uses: Array<[imports: string, use: string, esModulesOnly?: boolean]> = [
-    [`import { bootstrap, createIntegration, isMoniconError } from "@monicon/core";`, "bootstrap(config).then((handle) => handle.stop()),\n  createIntegration(config).start({ watch: true }),\n  isMoniconError(new Error()),"],
-    [`import { MoniconPlugin as WebpackPlugin } from "@monicon/webpack";`, "new WebpackPlugin(config),"],
-    [`import { MoniconPlugin as RspackPlugin } from "@monicon/rspack";`, "new RspackPlugin(config),"],
-    [`import { monicon as esbuild } from "@monicon/esbuild";`, "esbuild(config).name,"],
-    [`import { withMonicon } from "@monicon/metro";`, "withMonicon(metroConfig, config),"],
+    [
+      `import { bootstrap, createIntegration, isMoniconError } from "@monicon/core";`,
+      "bootstrap(config).then((handle) => handle.stop()),\n  createIntegration(config).start({ watch: true }),\n  isMoniconError(new Error()),",
+    ],
+    [
+      `import { MoniconPlugin as WebpackPlugin } from "@monicon/webpack";`,
+      "new WebpackPlugin(config),",
+    ],
+    [
+      `import { MoniconPlugin as RspackPlugin } from "@monicon/rspack";`,
+      "new RspackPlugin(config),",
+    ],
+    [
+      `import { monicon as esbuild } from "@monicon/esbuild";`,
+      "esbuild(config).name,",
+    ],
+    [
+      `import { withMonicon } from "@monicon/metro";`,
+      "withMonicon(metroConfig, config),",
+    ],
     [`import vite from "@monicon/vite";`, "vite(config),", true],
     [`import rollup from "@monicon/rollup";`, "rollup(config),", true],
     [`import nuxt from "@monicon/nuxt";`, "nuxt,", true],
   ];
-  const included = uses.filter(([, , esModulesOnly]) => !(commonJs && esModulesOnly));
+  const included = uses.filter(
+    ([, , esModulesOnly]) => !(commonJs && esModulesOnly),
+  );
 
   return `import type { MoniconConfig } from "@monicon/core";
 import { react, svg, type MoniconPluginFunction } from "@monicon/core/plugins";
@@ -165,7 +188,13 @@ export const uses = [
 
 const tsconfig = (options: Record<string, string>, include: string) =>
   JSON.stringify({
-    compilerOptions: { strict: true, noEmit: true, skipLibCheck: false, types: [], ...options },
+    compilerOptions: {
+      strict: true,
+      noEmit: true,
+      skipLibCheck: false,
+      types: [],
+      ...options,
+    },
     include: [include],
   });
 
@@ -173,9 +202,18 @@ const typeFiles: Record<string, string> = {
   "types/esm/use.mts": typeUse(false),
   "types/cjs/use.cts": typeUse(true),
   "types/bundler/use.ts": typeUse(false),
-  "types/tsconfig.esm.json": tsconfig({ module: "node16", moduleResolution: "node16" }, "esm"),
-  "types/tsconfig.cjs.json": tsconfig({ module: "node16", moduleResolution: "node16" }, "cjs"),
-  "types/tsconfig.bundler.json": tsconfig({ module: "esnext", moduleResolution: "bundler" }, "bundler"),
+  "types/tsconfig.esm.json": tsconfig(
+    { module: "node16", moduleResolution: "node16" },
+    "esm",
+  ),
+  "types/tsconfig.cjs.json": tsconfig(
+    { module: "node16", moduleResolution: "node16" },
+    "cjs",
+  ),
+  "types/tsconfig.bundler.json": tsconfig(
+    { module: "esnext", moduleResolution: "bundler" },
+    "bundler",
+  ),
 };
 
 /**
@@ -183,7 +221,11 @@ const typeFiles: Record<string, string> = {
  * `package.json`.
  */
 const installedCopy = (name: string, from: string) =>
-  path.dirname(fs.realpathSync(createRequire(path.join(from, "noop.js")).resolve(`${name}/package.json`)));
+  path.dirname(
+    fs.realpathSync(
+      createRequire(path.join(from, "noop.js")).resolve(`${name}/package.json`),
+    ),
+  );
 
 /**
  * Type errors in the use of the API and in the packages' own types. Not in the types of the tools
@@ -193,7 +235,9 @@ const typeErrors = (output: string) =>
   output
     .split("\n")
     .filter((line) => / error TS\d+:/.test(line))
-    .filter((line) => !line.includes("node_modules/") || line.includes("@monicon"));
+    .filter(
+      (line) => !line.includes("node_modules/") || line.includes("@monicon"),
+    );
 
 /** The packages as npm publishes them, packed once into `packDir` */
 let packDir: string;
@@ -205,10 +249,14 @@ beforeAll(() => {
   tarballs = Object.fromEntries(
     Object.keys(packages).map((name) => {
       const folder = path.join(repoRoot, "packages", name);
-      const tarball = run("npm", ["pack", "--pack-destination", packDir, "--silent"], folder).trim();
+      const tarball = run(
+        "npm",
+        ["pack", "--pack-destination", packDir, "--silent"],
+        folder,
+      ).trim();
 
       return [`@monicon/${name}`, path.join(packDir, tarball)];
-    })
+    }),
   );
 }, 120_000);
 
@@ -220,8 +268,10 @@ it.each(Object.keys(packages).map((name) => `@monicon/${name}`))(
   (name) => {
     const attw = path.join(repoRoot, "node_modules/.bin/attw");
 
-    expect(() => run(attw, [tarballs[name], "--format", "ascii"], repoRoot)).not.toThrow();
-  }
+    expect(() =>
+      run(attw, [tarballs[name], "--format", "ascii"], repoRoot),
+    ).not.toThrow();
+  },
 );
 
 /**
@@ -229,134 +279,192 @@ it.each(Object.keys(packages).map((name) => `@monicon/${name}`))(
  * hoisted `node_modules` would hide, such as a missing dependency, fails here. pnpm also lets a
  * package see only the dependencies it declares. Needs the network for the packages' dependencies.
  */
-describe.each(["npm", "pnpm"] as const)("packed packages, installed with %s", (manager) => {
-  let project: TempProject;
+describe.each(["npm", "pnpm"] as const)(
+  "packed packages, installed with %s",
+  (manager) => {
+    let project: TempProject;
 
-  beforeAll(() => {
-    const dependencies = Object.fromEntries(
-      Object.entries(tarballs).map(([name, tarball]) => [name, `file:${tarball}`])
-    );
-
-    project = new TempProject(
-      {
-        "package.json": JSON.stringify({
-          name: "packed-app",
-          private: true,
-          dependencies: {
-            ...dependencies,
-            vite: repoVersion("vite"),
-            rollup: repoVersion("rollup"),
-            webpack: repoVersion("webpack"),
-            esbuild: repoVersion("esbuild"),
-          },
-          devDependencies: {
-            typescript: repoVersion("typescript"),
-            "@types/node": repoVersion("@types/node"),
-            // The types of @monicon/metro and @monicon/nuxt use their tool's, which a React Native
-            // project has through react-native or Expo and a Nuxt project through nuxt
-            "metro-config": repoVersion("metro-config"),
-            "@nuxt/schema": repoVersion("@nuxt/schema"),
-          },
-          // The packages depend on each other by version: use the packed ones, not the published
-          ...(manager === "npm"
-            ? {
-                overrides: Object.fromEntries(
-                  Object.keys(dependencies).map((name) => [name, `$${name}`])
-                ),
-              }
-            : { pnpm: { overrides: dependencies } }),
-        }),
-        ...files,
-        ...typeFiles,
-      },
-      os.tmpdir()
-    );
-
-    if (manager === "npm") {
-      run("npm", ["install", "--no-audit", "--no-fund", "--loglevel=error"], project.dir);
-    } else {
-      run("npx", ["--yes", "pnpm@10", "install", "--reporter=silent"], project.dir);
-    }
-  }, 600_000);
-
-  afterAll(() => project?.dispose());
-
-  const entries = Object.values(packages).flat();
-
-  // Otherwise a package's dependency on another, by version, would install the published one
-  it("installs one copy of each package: the packed one", () => {
-    const names = Object.keys(packages).map((name) => `@monicon/${name}`);
-    const copies = new Map(names.map((name) => [name, installedCopy(name, project.dir)]));
-
-    for (const [name, copy] of copies) {
-      const built = path.join(repoRoot, "packages", name.slice("@monicon/".length), "dist/index.mjs");
-
-      expect(fs.readFileSync(path.join(copy, "dist/index.mjs"), "utf8"), copy).toBe(
-        fs.readFileSync(built, "utf8")
+    beforeAll(() => {
+      const dependencies = Object.fromEntries(
+        Object.entries(tarballs).map(([name, tarball]) => [
+          name,
+          `file:${tarball}`,
+        ]),
       );
 
-      // Each package resolves the others it depends on to that same copy
-      const manifest = JSON.parse(fs.readFileSync(path.join(copy, "package.json"), "utf8"));
+      project = new TempProject(
+        {
+          "package.json": JSON.stringify({
+            name: "packed-app",
+            private: true,
+            dependencies: {
+              ...dependencies,
+              vite: repoVersion("vite"),
+              rollup: repoVersion("rollup"),
+              webpack: repoVersion("webpack"),
+              esbuild: repoVersion("esbuild"),
+            },
+            devDependencies: {
+              typescript: repoVersion("typescript"),
+              "@types/node": repoVersion("@types/node"),
+              // The types of @monicon/metro and @monicon/nuxt use their tool's, which a React Native
+              // project has through react-native or Expo and a Nuxt project through nuxt
+              "metro-config": repoVersion("metro-config"),
+              "@nuxt/schema": repoVersion("@nuxt/schema"),
+            },
+            // The packages depend on each other by version: use the packed ones, not the published
+            ...(manager === "npm"
+              ? {
+                  overrides: Object.fromEntries(
+                    Object.keys(dependencies).map((name) => [name, `$${name}`]),
+                  ),
+                }
+              : { pnpm: { overrides: dependencies } }),
+          }),
+          ...files,
+          ...typeFiles,
+        },
+        os.tmpdir(),
+      );
 
-      for (const dependency of Object.keys(manifest.dependencies ?? {})) {
-        if (!copies.has(dependency)) continue;
-
-        expect(installedCopy(dependency, copy), `${name} -> ${dependency}`).toBe(copies.get(dependency));
+      if (manager === "npm") {
+        run(
+          "npm",
+          ["install", "--no-audit", "--no-fund", "--loglevel=error"],
+          project.dir,
+        );
+      } else {
+        run(
+          "npx",
+          ["--yes", "pnpm@10", "install", "--reporter=silent"],
+          project.dir,
+        );
       }
-    }
-  });
+    }, 600_000);
 
-  it.each(entries)("%s loads with require()", (entry) => {
-    expect(() => run(process.execPath, ["-e", `require(${JSON.stringify(entry)})`], project.dir)).not.toThrow();
-  });
+    afterAll(() => project?.dispose());
 
-  it.each(entries)("%s loads with import()", (entry) => {
-    const script = `await import(${JSON.stringify(entry)})`;
+    const entries = Object.values(packages).flat();
 
-    expect(() => run(process.execPath, ["--input-type=module", "-e", script], project.dir)).not.toThrow();
-  });
+    // Otherwise a package's dependency on another, by version, would install the published one
+    it("installs one copy of each package: the packed one", () => {
+      const names = Object.keys(packages).map((name) => `@monicon/${name}`);
+      const copies = new Map(
+        names.map((name) => [name, installedCopy(name, project.dir)]),
+      );
 
-  it.each(["esm", "cjs", "bundler"])("the API type checks, resolved as %s", (resolution) => {
-    const tsc = path.join(project.dir, "node_modules/typescript/bin/tsc");
-    const result = spawnSync(process.execPath, [tsc, "-p", `types/tsconfig.${resolution}.json`], {
-      cwd: project.dir,
-      encoding: "utf8",
+      for (const [name, copy] of copies) {
+        const built = path.join(
+          repoRoot,
+          "packages",
+          name.slice("@monicon/".length),
+          "dist/index.mjs",
+        );
+
+        expect(
+          fs.readFileSync(path.join(copy, "dist/index.mjs"), "utf8"),
+          copy,
+        ).toBe(fs.readFileSync(built, "utf8"));
+
+        // Each package resolves the others it depends on to that same copy
+        const manifest = JSON.parse(
+          fs.readFileSync(path.join(copy, "package.json"), "utf8"),
+        );
+
+        for (const dependency of Object.keys(manifest.dependencies ?? {})) {
+          if (!copies.has(dependency)) continue;
+
+          expect(
+            installedCopy(dependency, copy),
+            `${name} -> ${dependency}`,
+          ).toBe(copies.get(dependency));
+        }
+      }
     });
 
-    expect(typeErrors(result.stdout)).toEqual([]);
-  });
+    it.each(entries)("%s loads with require()", (entry) => {
+      expect(() =>
+        run(
+          process.execPath,
+          ["-e", `require(${JSON.stringify(entry)})`],
+          project.dir,
+        ),
+      ).not.toThrow();
+    });
 
-  it("the CLI generates the icons", async () => {
-    // The script itself: pnpm's node_modules/.bin holds shell scripts that run it
-    const cli = installedCopy("@monicon/cli", project.dir);
-    const { bin } = JSON.parse(fs.readFileSync(path.join(cli, "package.json"), "utf8"));
-    const monicon = path.join(cli, typeof bin === "string" ? bin : bin.monicon);
+    it.each(entries)("%s loads with import()", (entry) => {
+      const script = `await import(${JSON.stringify(entry)})`;
 
-    // From its folder, where its config file is
-    const app = project.start({ bin: monicon, args: ["generate"] }, "cli");
+      expect(() =>
+        run(
+          process.execPath,
+          ["--input-type=module", "-e", script],
+          project.dir,
+        ),
+      ).not.toThrow();
+    });
 
-    expect(describeExit(await app.waitForExit(60_000)), app.output).toBe("exit code 0");
-    expect(app.output).not.toMatch(MONICON_ERROR);
-    expect(project.read("cli/icons/mdi/home.svg")).toContain("<svg");
-  });
+    it.each(["esm", "cjs", "bundler"])(
+      "the API type checks, resolved as %s",
+      (resolution) => {
+        const tsc = path.join(project.dir, "node_modules/typescript/bin/tsc");
+        const result = spawnSync(
+          process.execPath,
+          [tsc, "-p", `types/tsconfig.${resolution}.json`],
+          {
+            cwd: project.dir,
+            encoding: "utf8",
+          },
+        );
 
-  it.each([
-    ["Vite", "vite/build.mjs"],
-    ["Rollup", "rollup/build.mjs"],
-    ["webpack", "webpack/build.cjs"],
-    ["esbuild", "esbuild/build.mjs"],
-  ])("%s bundles the icon Monicon generates", async (_, script) => {
-    const folder = path.dirname(script);
-    const app = project.start({ bin: path.join(project.dir, script), args: [] }, folder);
+        expect(typeErrors(result.stdout)).toEqual([]);
+      },
+    );
 
-    expect(describeExit(await app.waitForExit(120_000)), app.output).toBe("exit code 0");
-    expect(app.output).not.toMatch(MONICON_ERROR);
-    expect(project.read(`${folder}/icons/mdi/home.svg`)).toContain("<svg");
+    it("the CLI generates the icons", async () => {
+      // The script itself: pnpm's node_modules/.bin holds shell scripts that run it
+      const cli = installedCopy("@monicon/cli", project.dir);
+      const { bin } = JSON.parse(
+        fs.readFileSync(path.join(cli, "package.json"), "utf8"),
+      );
+      const monicon = path.join(
+        cli,
+        typeof bin === "string" ? bin : bin.monicon,
+      );
 
-    const bundles = fs
-      .readdirSync(path.join(project.dir, folder, "dist"))
-      .map((file) => project.read(`${folder}/dist/${file}`));
+      // From its folder, where its config file is
+      const app = project.start({ bin: monicon, args: ["generate"] }, "cli");
 
-    expect(bundles.join("\n")).toContain("<svg");
-  });
-});
+      expect(describeExit(await app.waitForExit(60_000)), app.output).toBe(
+        "exit code 0",
+      );
+      expect(app.output).not.toMatch(MONICON_ERROR);
+      expect(project.read("cli/icons/mdi/home.svg")).toContain("<svg");
+    });
+
+    it.each([
+      ["Vite", "vite/build.mjs"],
+      ["Rollup", "rollup/build.mjs"],
+      ["webpack", "webpack/build.cjs"],
+      ["esbuild", "esbuild/build.mjs"],
+    ])("%s bundles the icon Monicon generates", async (_, script) => {
+      const folder = path.dirname(script);
+      const app = project.start(
+        { bin: path.join(project.dir, script), args: [] },
+        folder,
+      );
+
+      expect(describeExit(await app.waitForExit(120_000)), app.output).toBe(
+        "exit code 0",
+      );
+      expect(app.output).not.toMatch(MONICON_ERROR);
+      expect(project.read(`${folder}/icons/mdi/home.svg`)).toContain("<svg");
+
+      const bundles = fs
+        .readdirSync(path.join(project.dir, folder, "dist"))
+        .map((file) => project.read(`${folder}/dist/${file}`));
+
+      expect(bundles.join("\n")).toContain("<svg");
+    });
+  },
+);

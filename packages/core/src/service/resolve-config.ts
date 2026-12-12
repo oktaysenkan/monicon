@@ -21,7 +21,8 @@ export type ResolvedConfig = {
 
 /** An object literal or `Object.create(null)`, not a class instance */
 const isPlainObject = (value: unknown) =>
-  Predicate.isObject(value) && [Object.prototype, null].includes(Object.getPrototypeOf(value));
+  Predicate.isObject(value) &&
+  [Object.prototype, null].includes(Object.getPrototypeOf(value));
 
 /**
  * Merge the config file and the options passed to `bootstrap()`, as 2.x does:
@@ -32,7 +33,8 @@ const isPlainObject = (value: unknown) =>
 const mergeConfigs = (fileConfig: object, options: object) =>
   merge.all<Record<string, unknown>>([fileConfig, options], {
     isMergeableObject: (value) => Array.isArray(value) || isPlainObject(value),
-    customMerge: (key) => (key === "logger" ? (_previous, next) => next : undefined),
+    customMerge: (key) =>
+      key === "logger" ? (_previous, next) => next : undefined,
   });
 
 /**
@@ -41,7 +43,7 @@ const mergeConfigs = (fileConfig: object, options: object) =>
  */
 export const resolveConfig = Effect.fnUntraced(function* (
   fileConfig: unknown,
-  options: MoniconConfig | undefined
+  options: MoniconConfig | undefined,
 ): Effect.fn.Return<ResolvedConfig, InvalidConfigError> {
   yield* decodeConfig(fileConfig ?? {});
   yield* decodeConfig(options ?? {});

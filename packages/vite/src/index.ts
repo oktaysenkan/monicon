@@ -1,5 +1,9 @@
 import type { PluginOption } from "vite";
-import { createIntegration, MoniconConfig, type MoniconHandle } from "@monicon/core";
+import {
+  createIntegration,
+  MoniconConfig,
+  type MoniconHandle,
+} from "@monicon/core";
 
 export const monicon = (config?: MoniconConfig): PluginOption => {
   const integration = createIntegration(config);

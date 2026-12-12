@@ -4,7 +4,12 @@ import { describe, expect, it } from "vitest";
 import semver from "semver";
 import { build, createServer, resolveConfig, type Rollup } from "vite";
 import { generic } from "@monicon/core/plugins";
-import { captureConsole, createProject, fakeIconify, useFakeIconify } from "@monicon/test-utils";
+import {
+  captureConsole,
+  createProject,
+  fakeIconify,
+  useFakeIconify,
+} from "@monicon/test-utils";
 import { monicon } from "../src";
 
 /** The plugin, writing the icons as JS modules so the build fails if they don't exist yet */
@@ -20,7 +25,8 @@ const moniconWith = (icons: string[]) =>
     ],
   });
 
-const entry = (module: string) => `import icon from "./icons/${module}.js";\nconsole.log(icon);`;
+const entry = (module: string) =>
+  `import icon from "./icons/${module}.js";\nconsole.log(icon);`;
 
 /** Build `src/index.js` as a library and return the bundled code */
 const bundle = async (root: string, plugin: ReturnType<typeof monicon>) => {
@@ -31,11 +37,17 @@ const bundle = async (root: string, plugin: ReturnType<typeof monicon>) => {
     plugins: [plugin],
     build: {
       write: false,
-      lib: { entry: path.join(root, "src/index.js"), formats: ["es"], fileName: "out" },
+      lib: {
+        entry: path.join(root, "src/index.js"),
+        formats: ["es"],
+        fileName: "out",
+      },
     },
   })) as Rollup.RollupOutput[];
 
-  return result[0].output.map((chunk) => ("code" in chunk ? chunk.code : "")).join("\n");
+  return result[0].output
+    .map((chunk) => ("code" in chunk ? chunk.code : ""))
+    .join("\n");
 };
 
 describe("vite plugin", () => {
@@ -69,10 +81,17 @@ describe("vite plugin", () => {
 
   it("leaves server.fs.allow unchanged", async () => {
     const project = await createProject();
-    const config = { root: project.path, configFile: false as const, logLevel: "silent" as const };
+    const config = {
+      root: project.path,
+      configFile: false as const,
+      logLevel: "silent" as const,
+    };
 
     const without = await resolveConfig(config, "serve");
-    const withPlugin = await resolveConfig({ ...config, plugins: [monicon()] }, "serve");
+    const withPlugin = await resolveConfig(
+      { ...config, plugins: [monicon()] },
+      "serve",
+    );
 
     expect(withPlugin.server.fs.allow).toEqual(without.server.fs.allow);
   });
@@ -80,12 +99,15 @@ describe("vite plugin", () => {
 
 describe("package.json", () => {
   const { peerDependencies } = JSON.parse(
-    fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8")
+    fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8"),
   );
 
-  it.each(["4.5.0", "5.4.0", "6.0.2", "7.0.0", "8.4.1"])("supports vite %s", (version) => {
-    expect(semver.satisfies(version, peerDependencies.vite)).toBe(true);
-  });
+  it.each(["4.5.0", "5.4.0", "6.0.2", "7.0.0", "8.4.1"])(
+    "supports vite %s",
+    (version) => {
+      expect(semver.satisfies(version, peerDependencies.vite)).toBe(true);
+    },
+  );
 });
 
 describe("vite plugin shutdown", () => {
@@ -93,8 +115,12 @@ describe("vite plugin shutdown", () => {
 
   it("stops watching the config when the dev server closes", async () => {
     captureConsole();
-    const config = (icons: string[]) => `module.exports = { icons: ${JSON.stringify(icons)} };`;
-    const project = await createProject({ "src/index.js": entry("mdi/home"), "monicon.config.js": config(["mdi:home"]) });
+    const config = (icons: string[]) =>
+      `module.exports = { icons: ${JSON.stringify(icons)} };`;
+    const project = await createProject({
+      "src/index.js": entry("mdi/home"),
+      "monicon.config.js": config(["mdi:home"]),
+    });
 
     const server = await createServer({
       root: project.path,
@@ -104,18 +130,30 @@ describe("vite plugin shutdown", () => {
       plugins: [
         monicon({
           watch: true,
-          plugins: [generic({ outputPath: "src/icons", extension: "js", content: (icon) => icon.svg })],
+          plugins: [
+            generic({
+              outputPath: "src/icons",
+              extension: "js",
+              content: (icon) => icon.svg,
+            }),
+          ],
         }),
       ],
     });
 
-    await server.pluginContainer.resolveId("./icons/mdi/home.js", path.join(project.path, "src/index.js"));
+    await server.pluginContainer.resolveId(
+      "./icons/mdi/home.js",
+      path.join(project.path, "src/index.js"),
+    );
     expect(await project.exists("src/icons/mdi/home.js")).toBe(true);
     await new Promise((resolve) => setTimeout(resolve, 300));
 
     await server.close();
 
-    await project.writeFile("monicon.config.js", config(["mdi:home", "mdi:account"]));
+    await project.writeFile(
+      "monicon.config.js",
+      config(["mdi:home", "mdi:account"]),
+    );
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
     expect(await project.exists("src/icons/mdi/account.js")).toBe(false);

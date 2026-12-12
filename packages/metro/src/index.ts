@@ -5,7 +5,7 @@ const isDevelopmentMode = () => process.env.NODE_ENV === "development";
 
 export const withMonicon = (
   metroConfig: IntermediateConfigT,
-  config?: MoniconConfig
+  config?: MoniconConfig,
 ): IntermediateConfigT => {
   bootstrap({
     ...(isDevelopmentMode() ? { watch: true } : {}),

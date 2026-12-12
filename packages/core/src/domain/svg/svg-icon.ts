@@ -53,7 +53,10 @@ const isNonPresentationalAttribute = (name: string) =>
 export const parseViewBox = (viewBox?: string) => {
   if (!viewBox) return undefined;
 
-  const parts = viewBox.trim().split(/[\s,]+/).map(Number);
+  const parts = viewBox
+    .trim()
+    .split(/[\s,]+/)
+    .map(Number);
 
   if (parts.length !== 4 || !parts.every(Number.isFinite)) return undefined;
 
@@ -73,7 +76,8 @@ const parseLength = (value?: string) => {
 /**
  * Turn an SVG document into an icon, moving root presentation attributes to a wrapping `<g>`
  */
-export const transformIcon = (svg: string) => transformNode(svg, parseSync(svg));
+export const transformIcon = (svg: string) =>
+  transformNode(svg, parseSync(svg));
 
 const transformNode = (svg: string, svgObject: INode) => {
   const attributes = svgObject.attributes ?? {};
@@ -89,8 +93,8 @@ const transformNode = (svg: string, svgObject: INode) => {
 
   const presentationAttributes = Object.fromEntries(
     Object.entries(attributes).filter(
-      ([name]) => !isNonPresentationalAttribute(name)
-    )
+      ([name]) => !isNonPresentationalAttribute(name),
+    ),
   );
 
   const children = svgObject.children as INode[];
@@ -105,9 +109,11 @@ const transformNode = (svg: string, svgObject: INode) => {
             attributes: presentationAttributes,
             children,
           },
-          { selfClose: false }
+          { selfClose: false },
         )
-      : children.map((child) => stringify(child, { selfClose: false })).join("");
+      : children
+          .map((child) => stringify(child, { selfClose: false }))
+          .join("");
 
   return {
     svg,
@@ -129,7 +135,7 @@ export const createSvg = (icon: SvgSource) => {
 
   const dom = getParser().parseFromString(
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${icon.body}</svg>`,
-    "image/svg+xml"
+    "image/svg+xml",
   );
 
   return dom.documentElement.outerHTML;

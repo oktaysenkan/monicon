@@ -12,7 +12,7 @@ export const MAX_ICON_NAMES_LENGTH = 400;
  */
 export const chunkStrings = (
   strings: ReadonlyArray<string>,
-  maxLength: number = MAX_ICON_NAMES_LENGTH
+  maxLength: number = MAX_ICON_NAMES_LENGTH,
 ) => {
   const chunks: string[][] = [];
   let currentChunk: string[] = [];
@@ -46,7 +46,10 @@ export const mergeIconSets = (a: IconifyJSON, b: IconifyJSON): IconifyJSON => ({
  * Build an icon from an icon set, resolving aliases, offsets, rotations and flips
  * @returns The icon, or `null` if the set has no icon or alias with that name
  */
-export const iconFromIconSet = (iconSet: IconifyJSON, name: string): Icon | null => {
+export const iconFromIconSet = (
+  iconSet: IconifyJSON,
+  name: string,
+): Icon | null => {
   const data = getIconData(iconSet, name);
 
   if (!data) return null;
@@ -68,6 +71,7 @@ export const iconFromIconSet = (iconSet: IconifyJSON, name: string): Icon | null
 
 /** Every icon of a full collection, aliases included. */
 export const iconsFromCollection = (iconSet: IconifyJSON) =>
-  [...Object.keys(iconSet.icons), ...Object.keys(iconSet.aliases ?? {})].flatMap(
-    (name) => iconFromIconSet(iconSet, name) ?? []
-  );
+  [
+    ...Object.keys(iconSet.icons),
+    ...Object.keys(iconSet.aliases ?? {}),
+  ].flatMap((name) => iconFromIconSet(iconSet, name) ?? []);

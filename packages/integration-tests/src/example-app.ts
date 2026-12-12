@@ -25,14 +25,14 @@ const changedFiles = (dir: string) => {
   const status = spawnSync(
     "git",
     ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", dir],
-    { cwd: repoRoot, encoding: "utf8" }
+    { cwd: repoRoot, encoding: "utf8" },
   );
 
   return new Map(
     status.stdout
       .split("\0")
       .filter(Boolean)
-      .map((entry) => [entry.slice(3), entry.slice(0, 2)] as const)
+      .map((entry) => [entry.slice(3), entry.slice(0, 2)] as const),
   );
 };
 
@@ -48,7 +48,7 @@ const readTree = (dir: string): Map<string, string> => {
         const file = path.join(entry.parentPath, entry.name);
 
         return [path.relative(dir, file), fs.readFileSync(file, "latin1")];
-      })
+      }),
   );
 };
 
@@ -112,7 +112,9 @@ export class ExampleApp {
     fs.rmSync(this.outputPath, { recursive: true, force: true });
 
     for (const [file, content] of this.savedIcons) {
-      fs.mkdirSync(path.dirname(path.join(this.outputPath, file)), { recursive: true });
+      fs.mkdirSync(path.dirname(path.join(this.outputPath, file)), {
+        recursive: true,
+      });
       fs.writeFileSync(path.join(this.outputPath, file), content, "latin1");
     }
 
@@ -120,7 +122,8 @@ export class ExampleApp {
     for (const [file, status] of changedFiles(this.dir)) {
       if (this.changedBefore.has(file)) continue;
 
-      if (status === "??") fs.rmSync(path.join(repoRoot, file), { force: true });
+      if (status === "??")
+        fs.rmSync(path.join(repoRoot, file), { force: true });
       else spawnSync("git", ["checkout", "--", file], { cwd: repoRoot });
     }
   }
@@ -131,9 +134,14 @@ export class ExampleApp {
 
   /** The icons the config lists, such as `mdi:home` */
   configuredIcons() {
-    const list = /icons:\s*\[([^\]]*)\]/.exec(fs.readFileSync(this.configPath, "utf8"))?.[1] ?? "";
+    const list =
+      /icons:\s*\[([^\]]*)\]/.exec(
+        fs.readFileSync(this.configPath, "utf8"),
+      )?.[1] ?? "";
 
-    return [...list.matchAll(/["']([a-z0-9-]+:[a-z0-9-]+)["']/g)].map((match) => match[1]);
+    return [...list.matchAll(/["']([a-z0-9-]+:[a-z0-9-]+)["']/g)].map(
+      (match) => match[1],
+    );
   }
 
   /** The configured icons that have no generated file */
@@ -144,13 +152,20 @@ export class ExampleApp {
   iconFile(icon: string) {
     const [prefix, name] = icon.split(":");
 
-    return path.join(this.outputPath, prefix, `${name}${this.framework.extension}`);
+    return path.join(
+      this.outputPath,
+      prefix,
+      `${name}${this.framework.extension}`,
+    );
   }
 
   /** Add an icon to the config's list, as a user would while the dev server runs */
   addIconToConfig(icon: string) {
     const config = fs.readFileSync(this.configPath, "utf8");
 
-    fs.writeFileSync(this.configPath, config.replace(/icons:\s*\[/, `$&\n    "${icon}",`));
+    fs.writeFileSync(
+      this.configPath,
+      config.replace(/icons:\s*\[/, `$&\n    "${icon}",`),
+    );
   }
 }

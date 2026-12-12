@@ -5,6 +5,8 @@
  * @returns The code with the props injected
  */
 export const injectProps = (code: string, props: string) =>
-  code.replace(/<svg\b([^>]*?)(\s*\/?>)/, (_match, attributes, end) =>
-    `<svg${attributes} ${props}${end.trim() === "/>" ? " />" : ">"}`
+  code.replace(
+    /<svg\b([^>]*?)(\s*\/?>)/,
+    (_match, attributes, end) =>
+      `<svg${attributes} ${props}${end.trim() === "/>" ? " />" : ">"}`,
   );

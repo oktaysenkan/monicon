@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { captureConsole, createProject, useFakeIconify } from "@monicon/test-utils";
+import {
+  captureConsole,
+  createProject,
+  useFakeIconify,
+} from "@monicon/test-utils";
 import { bootstrap, isMoniconError, type MoniconLogger } from "../src";
 import { generic, svg } from "../src/plugins";
 import { recordingLogger } from "./plugins/generate";
@@ -13,7 +17,10 @@ describe("a generation through bootstrap()", () => {
     captureConsole();
     await createProject();
 
-    const handle = await bootstrap({ icons: ["mdi:home"], plugins: [svg({ outputPath: "out" })] });
+    const handle = await bootstrap({
+      icons: ["mdi:home"],
+      plugins: [svg({ outputPath: "out" })],
+    });
 
     await expect(handle.stop()).resolves.toBeUndefined();
     await expect(handle.stop()).resolves.toBeUndefined();
@@ -31,7 +38,9 @@ describe("a generation through bootstrap()", () => {
     });
 
     expect(messages("info")).toEqual(["Starting icon generation..."]);
-    expect(messages("warn")).toEqual(['Icon "mdi:does-not-exist" was not found, skipping it.']);
+    expect(messages("warn")).toEqual([
+      'Icon "mdi:does-not-exist" was not found, skipping it.',
+    ]);
     expect(output.logs() + output.warnings() + output.errors()).toBe("");
     expect(await project.exists("out/mdi/home.svg")).toBe(true);
   });
@@ -39,7 +48,8 @@ describe("a generation through bootstrap()", () => {
   it("takes a logger with a prototype over without merging it, the bootstrap() one winning", async () => {
     captureConsole();
     await createProject({
-      "monicon.config.js": "module.exports = { logger: { info() { throw new Error('config logger') }, warn() {}, error() {} } };",
+      "monicon.config.js":
+        "module.exports = { logger: { info() { throw new Error('config logger') }, warn() {}, error() {} } };",
     });
 
     class RecordingLogger implements MoniconLogger {
@@ -91,14 +101,16 @@ describe("a generation through bootstrap()", () => {
     const project = await createProject();
 
     await bootstrap({
-      loaders: { local: () => ({ heart: svgIcon, broken: "<div>not an svg</div>" }) },
+      loaders: {
+        local: () => ({ heart: svgIcon, broken: "<div>not an svg</div>" }),
+      },
       plugins: [svg({ outputPath: "out" })],
     });
 
     expect(await project.exists("out/local/heart.svg")).toBe(true);
     expect(await project.exists("out/local/broken.svg")).toBe(false);
     expect(output.warnings()).toContain(
-      '[Monicon] The icon "local:broken" from the "local" loader is not a valid SVG, skipping it.'
+      '[Monicon] The icon "local:broken" from the "local" loader is not a valid SVG, skipping it.',
     );
   });
 
@@ -137,8 +149,14 @@ describe("a generation through bootstrap()", () => {
     }).catch((error: unknown) => error);
 
     expect(isMoniconError(error)).toBe(true);
-    expect(error).toMatchObject({ name: "PluginError", plugin: "broken", hook: "generate" });
-    expect((error as Error).message).toBe('The "broken" plugin failed in "generate". Error: template failed');
+    expect(error).toMatchObject({
+      name: "PluginError",
+      plugin: "broken",
+      hook: "generate",
+    });
+    expect((error as Error).message).toBe(
+      'The "broken" plugin failed in "generate". Error: template failed',
+    );
     expect(await project.exists("out")).toBe(false);
   });
 
@@ -146,11 +164,15 @@ describe("a generation through bootstrap()", () => {
     captureConsole();
     const project = await createProject({ blocked: "a file, not a directory" });
 
-    const error = await bootstrap({ icons: ["mdi:home"], plugins: [svg({ outputPath: "blocked" })] }).catch(
-      (error: unknown) => error
-    );
+    const error = await bootstrap({
+      icons: ["mdi:home"],
+      plugins: [svg({ outputPath: "blocked" })],
+    }).catch((error: unknown) => error);
 
     expect(isMoniconError(error)).toBe(true);
-    expect(error).toMatchObject({ name: "FileWriteError", path: project.getPath("blocked/mdi/home.svg") });
+    expect(error).toMatchObject({
+      name: "FileWriteError",
+      path: project.getPath("blocked/mdi/home.svg"),
+    });
   });
 });

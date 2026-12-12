@@ -7,7 +7,7 @@ import { Effect } from "effect";
  * generation that has already ended. Fails with what the function throws or rejects with.
  */
 export const tryPromiseSettled = <A>(
-  evaluate: (signal: AbortSignal) => PromiseLike<A> | A
+  evaluate: (signal: AbortSignal) => PromiseLike<A> | A,
 ): Effect.Effect<A, unknown> =>
   Effect.callback<A, unknown>((resume) => {
     const controller = new AbortController();
@@ -16,7 +16,7 @@ export const tryPromiseSettled = <A>(
 
     promise.then(
       (value) => resume(Effect.succeed(value)),
-      (error: unknown) => resume(Effect.fail(error))
+      (error: unknown) => resume(Effect.fail(error)),
     );
 
     return Effect.callback<void>((settled) => {

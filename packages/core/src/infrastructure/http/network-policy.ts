@@ -20,7 +20,7 @@ export const DEFAULT_COLLECTION_TIMEOUT = 120_000;
 /** The user's `network` option over the defaults for one kind of request. */
 export const networkPolicy = (
   network: { retries?: number; timeout?: number } | undefined,
-  defaultTimeout: number
+  defaultTimeout: number,
 ): NetworkPolicy => ({
   retries: network?.retries ?? DEFAULT_RETRIES,
   timeout: network?.timeout ?? defaultTimeout,
@@ -28,7 +28,8 @@ export const networkPolicy = (
 });
 
 /** 5xx and 429 may succeed on a later attempt; other statuses won't. */
-export const isRetryableStatus = (status: number) => status >= 500 || status === 429;
+export const isRetryableStatus = (status: number) =>
+  status >= 500 || status === 429;
 
 /** The error of a timed-out attempt, named like the one `AbortSignal.timeout()` produces. */
 export const timeoutError = (url: string, timeout: number) => {
@@ -42,7 +43,10 @@ export const timeoutError = (url: string, timeout: number) => {
  * `isRetryable` holds for its error. A timed-out attempt is interrupted and fails with `onTimeout()`.
  */
 export const withNetworkPolicy =
-  <E>(policy: NetworkPolicy, options: { onTimeout: () => E; isRetryable: (error: E) => boolean }) =>
+  <E>(
+    policy: NetworkPolicy,
+    options: { onTimeout: () => E; isRetryable: (error: E) => boolean },
+  ) =>
   <A, R>(attempt: Effect.Effect<A, E, R>): Effect.Effect<A, E, R> =>
     attempt.pipe(
       Effect.timeoutOrElse({
@@ -53,5 +57,5 @@ export const withNetworkPolicy =
         times: policy.retries,
         schedule: Schedule.exponential(policy.retryDelay),
         while: options.isRetryable,
-      })
+      }),
     );

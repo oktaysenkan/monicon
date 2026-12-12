@@ -24,18 +24,26 @@ export type Generation = {
 export type GenerateError = CollectIconsError | RunPluginsError;
 
 /** The services a generation needs */
-export type GenerateServices = IconSets | LoaderFetch | FileSystem.FileSystem | Path.Path;
+export type GenerateServices =
+  | IconSets
+  | LoaderFetch
+  | FileSystem.FileSystem
+  | Path.Path;
 
 /**
  * One generation: collect the icons, warn about the ones that were skipped, then run the plugins
  * and write their files. Interruption stops it before `beforeWriteFiles` (see run plugins).
  */
 export const generate = Effect.fn("generate")(function* (
-  input: GenerateInput
+  input: GenerateInput,
 ): Effect.fn.Return<Generation, GenerateError, GenerateServices> {
   const { icons, issues } = yield* collectIcons(input);
 
-  yield* Effect.forEach(issues, (issue) => Effect.logWarning(issueMessage(issue)), { discard: true });
+  yield* Effect.forEach(
+    issues,
+    (issue) => Effect.logWarning(issueMessage(issue)),
+    { discard: true },
+  );
 
   const files = yield* runPlugins({ ...input, icons });
 

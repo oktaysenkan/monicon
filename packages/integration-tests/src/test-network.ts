@@ -11,7 +11,7 @@ export type IconifyState = "up" | "down" | "hang";
 export class TestNetwork {
   private readonly file = path.join(
     fs.mkdtempSync(path.join(os.tmpdir(), "monicon-network-")),
-    "network.json"
+    "network.json",
   );
 
   /** The environment that points an app's preload at this network */

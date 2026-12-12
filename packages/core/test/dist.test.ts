@@ -24,9 +24,12 @@ describe("published output", () => {
   });
 
   // Loaders may use Effect inside; what they expose is plain, as the declarations below check
-  it.each(["plugins/index.cjs", "plugins/index.mjs"])("keeps Effect out of %s", (file) => {
-    expect(read(file)).not.toContain(EFFECT_RUNTIME_MARKER);
-  });
+  it.each(["plugins/index.cjs", "plugins/index.mjs"])(
+    "keeps Effect out of %s",
+    (file) => {
+      expect(read(file)).not.toContain(EFFECT_RUNTIME_MARKER);
+    },
+  );
 
   it("has no @monicon/core/utils entry", () => {
     expect(fs.existsSync(path.join(dist, "utils"))).toBe(false);
@@ -38,7 +41,7 @@ describe("published output", () => {
     expect(files.length).toBeGreaterThan(0);
 
     const referringToEffect = files.filter((file) =>
-      /(from|import\()\s*["']effect(\/[^"']*)?["']/.test(read(file))
+      /(from|import\()\s*["']effect(\/[^"']*)?["']/.test(read(file)),
     );
 
     expect(referringToEffect).toEqual([]);
@@ -46,7 +49,7 @@ describe("published output", () => {
 
   it("doesn't need effect to be installed", () => {
     const pkg = JSON.parse(
-      fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8")
+      fs.readFileSync(path.resolve(__dirname, "../package.json"), "utf8"),
     );
 
     expect(pkg.dependencies?.effect).toBeUndefined();
@@ -62,7 +65,7 @@ describe("published output", () => {
         `const core = require(${JSON.stringify(path.join(dist, "index.cjs"))});
         console.log(typeof core.bootstrap, typeof core.isMoniconError, typeof core.createIntegration);`,
       ],
-      { encoding: "utf8" }
+      { encoding: "utf8" },
     ).trim();
 
     expect(output).toBe("function function function");

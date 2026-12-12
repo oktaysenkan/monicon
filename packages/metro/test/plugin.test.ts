@@ -40,7 +40,8 @@ describe("metro plugin", () => {
   it("watches the config when the config file sets watch: true", async () => {
     const output = captureConsole();
     await createProject({
-      "monicon.config.js": 'module.exports = { icons: ["mdi:home"], watch: true };',
+      "monicon.config.js":
+        'module.exports = { icons: ["mdi:home"], watch: true };',
     });
 
     withMonicon(metroConfig);
@@ -51,7 +52,9 @@ describe("metro plugin", () => {
   it("watches the config in development", async () => {
     const output = captureConsole();
     vi.stubEnv("NODE_ENV", "development");
-    await createProject({ "monicon.config.js": 'module.exports = { icons: ["mdi:home"] };' });
+    await createProject({
+      "monicon.config.js": 'module.exports = { icons: ["mdi:home"] };',
+    });
 
     withMonicon(metroConfig);
 

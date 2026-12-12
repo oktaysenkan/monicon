@@ -25,14 +25,16 @@ export const layer = Layer.succeed(
 
       const watcher = yield* Effect.acquireRelease(
         Effect.sync(() =>
-          chokidar.watch(filepath, { awaitWriteFinish }).on("change", () => Queue.offerUnsafe(changes, undefined))
+          chokidar
+            .watch(filepath, { awaitWriteFinish })
+            .on("change", () => Queue.offerUnsafe(changes, undefined)),
         ),
-        (watcher) => Effect.promise(() => watcher.close())
+        (watcher) => Effect.promise(() => watcher.close()),
       );
 
       yield* ready(watcher).pipe(Effect.orDie);
 
       return Stream.fromQueue(changes);
     }),
-  })
+  }),
 );

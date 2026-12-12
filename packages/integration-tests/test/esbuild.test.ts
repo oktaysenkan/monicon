@@ -39,7 +39,8 @@ const newProject = () =>
   new TempProject({
     "package.json": '{ "type": "module" }',
     "build.mjs": buildScript,
-    "src/index.js": 'import home from "../icons/mdi/home.svg";\nconsole.log(home);\n',
+    "src/index.js":
+      'import home from "../icons/mdi/home.svg";\nconsole.log(home);\n',
   });
 
 describe("esbuild", () => {
@@ -59,7 +60,9 @@ describe("esbuild", () => {
 
     const app = run(["mdi:home"]);
 
-    expect(describeExit(await app.waitForExit(60_000)), app.output).toBe("exit code 0");
+    expect(describeExit(await app.waitForExit(60_000)), app.output).toBe(
+      "exit code 0",
+    );
     expect(project.read("dist/out.js")).toContain("<svg");
     expect(app.output).not.toMatch(MONICON_ERROR);
   });
@@ -70,24 +73,42 @@ describe("esbuild", () => {
 
     const app = run(["mdi:home"]);
 
-    expect(describeExit(await app.waitForExit(60_000)), app.output).not.toBe("exit code 0");
+    expect(describeExit(await app.waitForExit(60_000)), app.output).not.toBe(
+      "exit code 0",
+    );
     expect(app.output).toMatch(ICONIFY_DOWN);
   });
 
   it("watch: regenerates when the config changes, and exits once the context is disposed", async () => {
     project = newProject();
-    project.write("monicon.config.json", JSON.stringify({ icons: ["mdi:home"] }));
+    project.write(
+      "monicon.config.json",
+      JSON.stringify({ icons: ["mdi:home"] }),
+    );
 
     // The icons come from the config file alone, which the watch reads again
     const app = run([], "--watch");
     await app.waitForOutput(WATCHING);
-    await waitUntil(() => project.exists("dist/out.js"), 30_000, "the first build");
+    await waitUntil(
+      () => project.exists("dist/out.js"),
+      30_000,
+      "the first build",
+    );
 
-    project.write("monicon.config.json", JSON.stringify({ icons: ["mdi:home", "mdi:account"] }));
-    await waitUntil(() => project.exists("icons/mdi/account.svg"), 30_000, "mdi:account to be generated");
+    project.write(
+      "monicon.config.json",
+      JSON.stringify({ icons: ["mdi:home", "mdi:account"] }),
+    );
+    await waitUntil(
+      () => project.exists("icons/mdi/account.svg"),
+      30_000,
+      "mdi:account to be generated",
+    );
 
     app.signalAll("SIGTERM");
 
-    expect(describeExit(await app.waitForExit(10_000)), app.output).toBe("exit code 0");
+    expect(describeExit(await app.waitForExit(10_000)), app.output).toBe(
+      "exit code 0",
+    );
   });
 });

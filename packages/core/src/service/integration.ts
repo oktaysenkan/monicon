@@ -17,7 +17,9 @@ export type MoniconIntegration = {
  * Create the start-once helper a bundler integration uses
  * @param options - The user's options, merged over the config file
  */
-export const createIntegration = (options?: MoniconConfig): MoniconIntegration => {
+export const createIntegration = (
+  options?: MoniconConfig,
+): MoniconIntegration => {
   let started: Promise<MoniconHandle> | null = null;
 
   return {

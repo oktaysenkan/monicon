@@ -14,7 +14,8 @@ export type SveltePluginOptionsInternal = ComponentNameOptions & {
   runes?: boolean;
 };
 
-export type SveltePluginOptions = GenericPluginOptions<SveltePluginOptionsInternal>;
+export type SveltePluginOptions =
+  GenericPluginOptions<SveltePluginOptionsInternal>;
 
 const runesScript = `<script>
   let { ...props } = $props();
@@ -26,20 +27,21 @@ const runesScript = `<script>
  * Svelte plugin to generate icon files
  * @param options - The options for the plugin
  */
-export const svelte: MoniconPlugin<SveltePluginOptions> = (_options) => generic({
-  name: "monicon-svelte-plugin",
-  extension: "svelte",
-  content: async (icon) => {
-    const runes = _options?.runes ?? false;
+export const svelte: MoniconPlugin<SveltePluginOptions> = (_options) =>
+  generic({
+    name: "monicon-svelte-plugin",
+    extension: "svelte",
+    content: async (icon) => {
+      const runes = _options?.runes ?? false;
 
-    const formattedSvg = await prettier.format(icon.svg, { parser: "html" });
+      const formattedSvg = await prettier.format(icon.svg, { parser: "html" });
 
-    const markup = injectProps(
-      escapeSvelteText(formattedSvg.trim()),
-      runes ? "{...props}" : "{...$$restProps}"
-    );
+      const markup = injectProps(
+        escapeSvelteText(formattedSvg.trim()),
+        runes ? "{...props}" : "{...$$restProps}",
+      );
 
-    return `${runes ? runesScript : ""}${markup}\n`;
-  },
-  ..._options,
-});
+      return `${runes ? runesScript : ""}${markup}\n`;
+    },
+    ..._options,
+  });

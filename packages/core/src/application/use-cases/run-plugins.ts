@@ -1,6 +1,9 @@
 import { Effect, FileSystem, Path } from "effect";
 import { FileWriteError } from "../../domain/errors/file-write-error";
-import { PluginError, type PluginHookName } from "../../domain/errors/plugin-error";
+import {
+  PluginError,
+  type PluginHookName,
+} from "../../domain/errors/plugin-error";
 import type { Icon } from "../../domain/icon";
 import type {
   MoniconPluginFile,
@@ -25,7 +28,11 @@ const all = { concurrency: "unbounded" } as const;
  * Call one hook of a plugin, as a method so that `this` is the plugin. A missing optional hook
  * does nothing; a throw or rejection, or a missing `generate`, becomes `PluginError`.
  */
-const callHook = <A>(plugin: MoniconPluginInstance, hook: PluginHookName, context: unknown) =>
+const callHook = <A>(
+  plugin: MoniconPluginInstance,
+  hook: PluginHookName,
+  context: unknown,
+) =>
   Effect.suspend(() => {
     const method = plugin[hook] as ((context: unknown) => A) | undefined;
 
@@ -34,11 +41,15 @@ const callHook = <A>(plugin: MoniconPluginInstance, hook: PluginHookName, contex
     return hook === "generate"
       ? Effect.fail(new TypeError("The plugin has no generate hook."))
       : Effect.succeed(undefined);
-  }).pipe(Effect.mapError((cause) => new PluginError({ plugin: plugin.name, hook, cause })));
+  }).pipe(
+    Effect.mapError(
+      (cause) => new PluginError({ plugin: plugin.name, hook, cause }),
+    ),
+  );
 
 /** Write a generated file, creating its directory. */
 const writeFile = Effect.fn("writeFile")(function* (
-  file: MoniconPluginFile
+  file: MoniconPluginFile,
 ): Effect.fn.Return<void, FileWriteError, FileSystem.FileSystem | Path.Path> {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -46,8 +57,10 @@ const writeFile = Effect.fn("writeFile")(function* (
   yield* fs.makeDirectory(path.dirname(file.path), { recursive: true }).pipe(
     // Node's defaults, spelled out: the Node file system passes `undefined` for missing options,
     // which stricter `fs` implementations (memfs in the tests) reject
-    Effect.andThen(fs.writeFileString(file.path, file.content, { flag: "w", mode: 0o666 })),
-    Effect.mapError((cause) => new FileWriteError({ path: file.path, cause }))
+    Effect.andThen(
+      fs.writeFileString(file.path, file.content, { flag: "w", mode: 0o666 }),
+    ),
+    Effect.mapError((cause) => new FileWriteError({ path: file.path, cause })),
   );
 });
 
@@ -61,8 +74,12 @@ const writeFile = Effect.fn("writeFile")(function* (
  * uninterruptible, so the output folder is never left half written.
  */
 export const runPlugins = Effect.fn("runPlugins")(function* (
-  input: RunPluginsInput
-): Effect.fn.Return<MoniconPluginFile[], RunPluginsError, FileSystem.FileSystem | Path.Path> {
+  input: RunPluginsInput,
+): Effect.fn.Return<
+  MoniconPluginFile[],
+  RunPluginsError,
+  FileSystem.FileSystem | Path.Path
+> {
   const base = {
     configFilePath: input.configFilePath,
     configUpdated: input.configUpdated,
@@ -75,8 +92,9 @@ export const runPlugins = Effect.fn("runPlugins")(function* (
 
   yield* Effect.forEach(
     plugins,
-    (plugin) => callHook(plugin, "onPluginsLoad", { ...base, plugins: pluginNames }),
-    all
+    (plugin) =>
+      callHook(plugin, "onPluginsLoad", { ...base, plugins: pluginNames }),
+    all,
   );
 
   const generated = yield* Effect.forEach(
@@ -87,13 +105,17 @@ export const runPlugins = Effect.fn("runPlugins")(function* (
 
         yield* callHook(plugin, "beforeGenerate", context);
 
-        const files = yield* callHook<MoniconPluginFile[]>(plugin, "generate", context);
+        const files = yield* callHook<MoniconPluginFile[]>(
+          plugin,
+          "generate",
+          context,
+        );
 
         yield* callHook(plugin, "afterGenerate", context);
 
         return files ?? [];
       }),
-    all
+    all,
   );
 
   const files = generated.flat();
@@ -102,12 +124,20 @@ export const runPlugins = Effect.fn("runPlugins")(function* (
     Effect.gen(function* () {
       const context = { ...base, files };
 
-      yield* Effect.forEach(plugins, (plugin) => callHook(plugin, "beforeWriteFiles", context), all);
+      yield* Effect.forEach(
+        plugins,
+        (plugin) => callHook(plugin, "beforeWriteFiles", context),
+        all,
+      );
 
       yield* Effect.forEach(files, writeFile, all);
 
-      yield* Effect.forEach(plugins, (plugin) => callHook(plugin, "afterWriteFiles", context), all);
-    })
+      yield* Effect.forEach(
+        plugins,
+        (plugin) => callHook(plugin, "afterWriteFiles", context),
+        all,
+      );
+    }),
   );
 
   return files;

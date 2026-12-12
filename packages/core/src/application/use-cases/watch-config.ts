@@ -1,4 +1,13 @@
-import { Cause, Duration, Effect, Exit, FiberHandle, Schedule, type Scope, Stream } from "effect";
+import {
+  Cause,
+  Duration,
+  Effect,
+  Exit,
+  FiberHandle,
+  Schedule,
+  type Scope,
+  Stream,
+} from "effect";
 
 export const FIRST_GENERATION_FAILED = "Failed to generate the icons.";
 
@@ -41,7 +50,7 @@ export const watchConfig = Effect.fnUntraced(function* <C, E1, R1, E2, R2>(
     /** Whether a failure of `generate` may pass on its own, so trying again later can succeed */
     readonly isTransient: (error: unknown) => boolean;
     readonly retryDelays?: RetryDelays;
-  }
+  },
 ): Effect.fn.Return<void, E2, Scope.Scope | R1 | R2> {
   const delays = deps.retryDelays ?? DEFAULT_RETRY_DELAYS;
   // The generation this watch started last, interrupted by the next one and when the scope closes
@@ -57,9 +66,13 @@ export const watchConfig = Effect.fnUntraced(function* <C, E1, R1, E2, R2>(
    */
   const retryPolicy = (message: string, first: number) =>
     Schedule.exponential(first).pipe(
-      Schedule.modifyDelay(({ duration }) => Effect.succeed(Duration.min(duration, Duration.millis(delays.max)))),
+      Schedule.modifyDelay(({ duration }) =>
+        Effect.succeed(Duration.min(duration, Duration.millis(delays.max))),
+      ),
       Schedule.while(({ input }) => deps.isTransient(input)),
-      Schedule.tap(({ input, duration }) => logFailure(retryingIn(message, Duration.toMillis(duration)), input))
+      Schedule.tap(({ input, duration }) =>
+        logFailure(retryingIn(message, Duration.toMillis(duration)), input),
+      ),
     );
 
   /** Generate, trying again while that may pass on its own; log a failure that won't, never raise it */
@@ -68,19 +81,24 @@ export const watchConfig = Effect.fnUntraced(function* <C, E1, R1, E2, R2>(
       Effect.retry(retryPolicy(message, first)),
       Effect.asVoid,
       Effect.catchCause((cause) =>
-        Cause.hasInterruptsOnly(cause) ? Effect.void : logFailure(message, Cause.squash(cause))
-      )
+        Cause.hasInterruptsOnly(cause)
+          ? Effect.void
+          : logFailure(message, Cause.squash(cause)),
+      ),
     );
 
   /** Interrupt the running generation, waiting for it to end, and start `generation` */
   const replaceRunning = (generation: Effect.Effect<void, never, R2>) =>
-    FiberHandle.clear(running).pipe(Effect.andThen(FiberHandle.run(running, generation)));
+    FiberHandle.clear(running).pipe(
+      Effect.andThen(FiberHandle.run(running, generation)),
+    );
 
   const first = yield* Effect.exit(deps.generate(deps.initial));
 
   if (Exit.isFailure(first)) {
     const cannotRecover =
-      Cause.hasInterruptsOnly(first.cause) || (!changes && !deps.isTransient(Cause.squash(first.cause)));
+      Cause.hasInterruptsOnly(first.cause) ||
+      (!changes && !deps.isTransient(Cause.squash(first.cause)));
 
     if (cannotRecover) return yield* Effect.failCause(first.cause);
 
@@ -88,9 +106,16 @@ export const watchConfig = Effect.fnUntraced(function* <C, E1, R1, E2, R2>(
 
     // Logged before resolving, so the failure shows up before whatever the caller does next
     if (deps.isTransient(error)) {
-      yield* logFailure(retryingIn(FIRST_GENERATION_FAILED, delays.first), error);
+      yield* logFailure(
+        retryingIn(FIRST_GENERATION_FAILED, delays.first),
+        error,
+      );
       yield* replaceRunning(
-        generateRetrying(deps.initial, FIRST_GENERATION_FAILED, delays.first * 2).pipe(Effect.delay(delays.first))
+        generateRetrying(
+          deps.initial,
+          FIRST_GENERATION_FAILED,
+          delays.first * 2,
+        ).pipe(Effect.delay(delays.first)),
       );
     } else {
       yield* logFailure(FIRST_GENERATION_FAILED, error);
@@ -107,7 +132,7 @@ export const watchConfig = Effect.fnUntraced(function* <C, E1, R1, E2, R2>(
         onFailure: (error) => logFailure(CONFIG_CHANGE_FAILED, error),
         onSuccess: (config) =>
           replaceRunning(generateRetrying(config, CONFIG_CHANGE_FAILED)),
-      })
+      }),
     );
   });
 
@@ -116,9 +141,11 @@ export const watchConfig = Effect.fnUntraced(function* <C, E1, R1, E2, R2>(
     Effect.catchCause((cause) =>
       Cause.hasInterruptsOnly(cause)
         ? Effect.failCause(cause)
-        : logFailure(CONFIG_CHANGE_FAILED, Cause.squash(cause))
-    )
+        : logFailure(CONFIG_CHANGE_FAILED, Cause.squash(cause)),
+    ),
   );
 
-  yield* Effect.forkScoped(Stream.runForEach(changes, () => handleChangeSafely));
+  yield* Effect.forkScoped(
+    Stream.runForEach(changes, () => handleChangeSafely),
+  );
 });

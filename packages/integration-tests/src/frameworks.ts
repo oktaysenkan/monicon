@@ -31,7 +31,10 @@ export const frameworks: Framework[] = [
     output: "src/components/icons",
     extension: ".tsx",
     build: { bin: "vite", args: ["build"] },
-    dev: { bin: "vite", args: ["--mode", "ssr", "--port", "4312", "--strictPort"] },
+    dev: {
+      bin: "vite",
+      args: ["--mode", "ssr", "--port", "4312", "--strictPort"],
+    },
   },
   {
     name: "React Native (Metro)",
@@ -67,7 +70,11 @@ export const frameworks: Framework[] = [
     output: "src/components/icons",
     extension: ".jsx",
     build: { bin: "rspack", args: ["build"], env: { NODE_ENV: "production" } },
-    dev: { bin: "rspack", args: ["dev", "--port", "4316"], env: { NODE_ENV: "development" } },
+    dev: {
+      bin: "rspack",
+      args: ["dev", "--port", "4316"],
+      env: { NODE_ENV: "development" },
+    },
   },
   {
     name: "SvelteKit (Vite)",

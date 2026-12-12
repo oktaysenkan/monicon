@@ -10,5 +10,11 @@ export {
   loadRemoteCollection,
   type RemoteCollectionLoaderOptions,
 } from "./remote-collection";
-export type { Content, Loader, LoaderContext, LoaderFunction, LoaderResult } from "./types";
+export type {
+  Content,
+  Loader,
+  LoaderContext,
+  LoaderFunction,
+  LoaderResult,
+} from "./types";
 export { isValidSvg } from "./utils";

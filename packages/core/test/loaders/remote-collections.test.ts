@@ -26,7 +26,7 @@ const brokenBody = () =>
       start(controller) {
         controller.error(new TypeError("terminated"));
       },
-    })
+    }),
   );
 
 describe("loadRemoteCollection", () => {
@@ -59,11 +59,16 @@ describe("loadRemoteCollection", () => {
 describe("loadJSONCollection", () => {
   it("keeps the valid SVGs of the collection", async () => {
     const { context, warnings } = contextFor({
-      "https://x.test/icons.json": () => Response.json({ ok: icon, text: "not an svg" }),
+      "https://x.test/icons.json": () =>
+        Response.json({ ok: icon, text: "not an svg" }),
     });
 
-    expect(await loadJSONCollection("https://x.test/icons.json")(context)).toEqual({ ok: icon });
-    expect(warnings()).toEqual(['The response from "https://x.test/icons.json" is not a valid SVG.']);
+    expect(
+      await loadJSONCollection("https://x.test/icons.json")(context),
+    ).toEqual({ ok: icon });
+    expect(warnings()).toEqual([
+      'The response from "https://x.test/icons.json" is not a valid SVG.',
+    ]);
   });
 
   it.each([
@@ -81,7 +86,9 @@ describe("loadJSONCollection", () => {
   ])("returns no icons and warns when %s", async (_, answers, warning) => {
     const { context, warnings } = contextFor(answers);
 
-    expect(await loadJSONCollection({ url: "https://x.test/icons.json" })(context)).toEqual({});
+    expect(
+      await loadJSONCollection({ url: "https://x.test/icons.json" })(context),
+    ).toEqual({});
     expect(warnings()).toEqual([warning]);
   });
 });

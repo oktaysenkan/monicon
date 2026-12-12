@@ -2,12 +2,20 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { describeExit, repoRoot, waitUntil } from "../src/app-process";
 import { TempProject } from "../src/temp-project";
-import { CONFIG_CHANGE_FAILED, FIRST_GENERATION_RETRY, ICONIFY_DOWN, MONICON_ERROR, WATCHING } from "./patterns";
+import {
+  CONFIG_CHANGE_FAILED,
+  FIRST_GENERATION_RETRY,
+  ICONIFY_DOWN,
+  MONICON_ERROR,
+  WATCHING,
+} from "./patterns";
 
 /** The `monicon` binary of the CLI package */
 const monicon = path.join(repoRoot, "packages/cli/dist/index.cjs");
 
-const config = (icons: string[]) => `import { svg } from "@monicon/core/plugins";
+const config = (
+  icons: string[],
+) => `import { svg } from "@monicon/core/plugins";
 
 export default {
   icons: ${JSON.stringify(icons)},
@@ -20,14 +28,19 @@ describe("CLI", () => {
 
   afterEach(() => project.dispose());
 
-  const generate = (...args: string[]) => project.start({ bin: monicon, args: ["generate", ...args] });
+  const generate = (...args: string[]) =>
+    project.start({ bin: monicon, args: ["generate", ...args] });
 
   it("generate: writes the icons, then exits with code 0", async () => {
-    project = new TempProject({ "monicon.config.ts": config(["mdi:home", "lucide:heart"]) });
+    project = new TempProject({
+      "monicon.config.ts": config(["mdi:home", "lucide:heart"]),
+    });
 
     const app = generate();
 
-    expect(describeExit(await app.waitForExit(60_000)), app.output).toBe("exit code 0");
+    expect(describeExit(await app.waitForExit(60_000)), app.output).toBe(
+      "exit code 0",
+    );
     expect(project.exists("icons/mdi/home.svg")).toBe(true);
     expect(project.exists("icons/lucide/heart.svg")).toBe(true);
     expect(app.output).not.toMatch(MONICON_ERROR);
@@ -39,7 +52,9 @@ describe("CLI", () => {
 
     const app = generate();
 
-    expect(describeExit(await app.waitForExit(60_000)), app.output).toBe("exit code 1");
+    expect(describeExit(await app.waitForExit(60_000)), app.output).toBe(
+      "exit code 1",
+    );
     expect(app.output).toMatch(ICONIFY_DOWN);
   });
 
@@ -48,7 +63,9 @@ describe("CLI", () => {
 
     const app = generate();
 
-    expect(describeExit(await app.waitForExit(60_000)), app.output).toBe("exit code 1");
+    expect(describeExit(await app.waitForExit(60_000)), app.output).toBe(
+      "exit code 1",
+    );
     expect(app.output).toMatch(/\[Monicon\] No config file found/);
   });
 
@@ -57,7 +74,11 @@ describe("CLI", () => {
 
     const app = generate("--watch");
     const watching = await app.waitForOutput(WATCHING);
-    await waitUntil(() => project.exists("icons/mdi/home.svg"), 30_000, "the first generation");
+    await waitUntil(
+      () => project.exists("icons/mdi/home.svg"),
+      30_000,
+      "the first generation",
+    );
 
     project.network.setIconify("down");
     project.write("monicon.config.ts", config(["mdi:home", "mdi:account"]));
@@ -65,7 +86,11 @@ describe("CLI", () => {
 
     project.network.setIconify("up");
     project.write("monicon.config.ts", config(["mdi:home", "lucide:heart"]));
-    await waitUntil(() => project.exists("icons/lucide/heart.svg"), 30_000, "lucide:heart to be generated");
+    await waitUntil(
+      () => project.exists("icons/lucide/heart.svg"),
+      30_000,
+      "lucide:heart to be generated",
+    );
 
     expect(project.exists("icons/mdi/home.svg")).toBe(true);
   });
@@ -80,7 +105,11 @@ describe("CLI", () => {
     expect(app.output).toMatch(ICONIFY_DOWN);
     project.network.setIconify("up");
 
-    await waitUntil(() => project.exists("icons/mdi/home.svg"), 90_000, "mdi:home to be generated");
+    await waitUntil(
+      () => project.exists("icons/mdi/home.svg"),
+      90_000,
+      "mdi:home to be generated",
+    );
     expect(app.isGroupRunning()).toBe(true);
   });
 
@@ -91,11 +120,17 @@ describe("CLI", () => {
 
       const app = generate("--watch");
       await app.waitForOutput(WATCHING);
-      await waitUntil(() => project.exists("icons/mdi/home.svg"), 30_000, "the first generation");
+      await waitUntil(
+        () => project.exists("icons/mdi/home.svg"),
+        30_000,
+        "the first generation",
+      );
 
       app.signalAll(signal);
 
-      expect(describeExit(await app.waitForExit(10_000)), app.output).toBe("exit code 0");
-    }
+      expect(describeExit(await app.waitForExit(10_000)), app.output).toBe(
+        "exit code 0",
+      );
+    },
   );
 });

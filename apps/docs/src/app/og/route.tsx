@@ -23,6 +23,6 @@ export async function GET(_req: Request) {
     {
       width: 1200,
       height: 630,
-    }
+    },
   );
 }

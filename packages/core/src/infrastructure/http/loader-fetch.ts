@@ -17,11 +17,17 @@ const anySignal = (...signals: Array<AbortSignal | null | undefined>) =>
   AbortSignal.any(signals.filter(Predicate.isNotNullish));
 
 const requestUrl = (input: Parameters<typeof fetch>[0]) =>
-  Predicate.isString(input) ? input : input instanceof URL ? input.href : input.url;
+  Predicate.isString(input)
+    ? input
+    : input instanceof URL
+      ? input.href
+      : input.url;
 
 /** Release the connection of a response whose body won't be read. */
 const discardBody = (response: Response) =>
-  Effect.tryPromise(() => response.body?.cancel() ?? Promise.resolve()).pipe(Effect.ignore);
+  Effect.tryPromise(() => response.body?.cancel() ?? Promise.resolve()).pipe(
+    Effect.ignore,
+  );
 
 /**
  * One request with the network policy. A retryable status is retried while retries are left, then
@@ -33,7 +39,7 @@ export const fetchWithPolicy = (
   fetchFn: typeof fetch,
   input: Parameters<typeof fetch>[0],
   init: RequestInit | undefined,
-  policy: NetworkPolicy
+  policy: NetworkPolicy,
 ): Effect.Effect<Response, RequestFailure> => {
   const url = requestUrl(input);
 
@@ -43,9 +49,16 @@ export const fetchWithPolicy = (
     const timeout = AbortSignal.timeout(policy.timeout);
 
     const response = yield* Effect.tryPromise({
-      try: (signal) => fetchFn(input, { ...init, signal: anySignal(signal, timeout, init?.signal) }),
+      try: (signal) =>
+        fetchFn(input, {
+          ...init,
+          signal: anySignal(signal, timeout, init?.signal),
+        }),
       // An aborted request rejects with an AbortError; name the timeout instead
-      catch: (cause) => new RequestFailure({ cause: timeout.aborted ? timeoutError(url, policy.timeout) : cause }),
+      catch: (cause) =>
+        new RequestFailure({
+          cause: timeout.aborted ? timeoutError(url, policy.timeout) : cause,
+        }),
     });
 
     if (retried < policy.retries && isRetryableStatus(response.status)) {
@@ -58,10 +71,13 @@ export const fetchWithPolicy = (
 
   return attempt.pipe(
     withNetworkPolicy<RequestFailure | RetryableResponse>(policy, {
-      onTimeout: () => new RequestFailure({ cause: timeoutError(url, policy.timeout) }),
+      onTimeout: () =>
+        new RequestFailure({ cause: timeoutError(url, policy.timeout) }),
       isRetryable: () => !init?.signal?.aborted,
     }),
-    Effect.catchTag("RetryableResponse", ({ response }) => Effect.succeed(response))
+    Effect.catchTag("RetryableResponse", ({ response }) =>
+      Effect.succeed(response),
+    ),
   );
 };
 
@@ -81,10 +97,13 @@ export const layer = Layer.succeed(
       return (signal: AbortSignal): typeof fetch =>
         (input, init) =>
           Effect.runPromiseWith(context)(
-            fetchWithPolicy(fetchFn, input, { ...init, signal: anySignal(signal, init?.signal) }, policy).pipe(
-              Effect.mapError((failure) => failure.cause)
-            )
+            fetchWithPolicy(
+              fetchFn,
+              input,
+              { ...init, signal: anySignal(signal, init?.signal) },
+              policy,
+            ).pipe(Effect.mapError((failure) => failure.cause)),
           );
     }),
-  })
+  }),
 );

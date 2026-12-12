@@ -14,10 +14,14 @@ const generate = async (cwd: string) => {
     ["-r", fakeIconify, cli, "generate"],
     {
       cwd,
-      env: { ...process.env, MONICON_FAKE_FETCH: "1", MONICON_PRINT_FETCHES: "1" },
+      env: {
+        ...process.env,
+        MONICON_FAKE_FETCH: "1",
+        MONICON_PRINT_FETCHES: "1",
+      },
       timeout: 20_000,
       encoding: "utf8",
-    }
+    },
   );
 
   return JSON.parse(stdout.match(/^FETCHES (.*)$/m)?.[1] ?? "[]") as string[];
@@ -43,14 +47,22 @@ describe("monicon generate", () => {
 });
 
 const run = (cwd: string, args: string[]) =>
-  new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve) => {
-    execFile(
-      process.execPath,
-      ["-r", fakeIconify, cli, ...args],
-      { cwd, env: { ...process.env, MONICON_FAKE_FETCH: "1" }, timeout: 20_000, encoding: "utf8" },
-      (error, stdout, stderr) => resolve({ code: error ? (error.code as number) : 0, stdout, stderr })
-    );
-  });
+  new Promise<{ code: number | null; stdout: string; stderr: string }>(
+    (resolve) => {
+      execFile(
+        process.execPath,
+        ["-r", fakeIconify, cli, ...args],
+        {
+          cwd,
+          env: { ...process.env, MONICON_FAKE_FETCH: "1" },
+          timeout: 20_000,
+          encoding: "utf8",
+        },
+        (error, stdout, stderr) =>
+          resolve({ code: error ? (error.code as number) : 0, stdout, stderr }),
+      );
+    },
+  );
 
 describe("monicon generate failures", () => {
   it("exits with code 1 and the 2.x message when there is no config file", async () => {
@@ -60,7 +72,7 @@ describe("monicon generate failures", () => {
 
     expect(code).toBe(1);
     expect(stderr).toContain(
-      "[Monicon] No config file found, please create a config file (monicon.config.ts)."
+      "[Monicon] No config file found, please create a config file (monicon.config.ts).",
     );
   });
 
@@ -72,7 +84,9 @@ describe("monicon generate failures", () => {
     const { code, stderr } = await run(project.path, ["generate"]);
 
     expect(code).toBe(1);
-    expect(stderr).toContain('[Monicon] Invalid icon format: home. Expected format: "prefix:name"');
+    expect(stderr).toContain(
+      '[Monicon] Invalid icon format: home. Expected format: "prefix:name"',
+    );
   });
 });
 
@@ -85,17 +99,26 @@ describe("monicon generate --watch", () => {
       };`,
     });
 
-    const child = spawn(process.execPath, ["-r", fakeIconify, cli, "generate", "--watch"], {
-      cwd: project.path,
-      env: { ...process.env, MONICON_FAKE_FETCH: "1" },
-    });
+    const child = spawn(
+      process.execPath,
+      ["-r", fakeIconify, cli, "generate", "--watch"],
+      {
+        cwd: project.path,
+        env: { ...process.env, MONICON_FAKE_FETCH: "1" },
+      },
+    );
 
-    const exited = new Promise<number | null>((resolve) => child.once("exit", (code) => resolve(code)));
+    const exited = new Promise<number | null>((resolve) =>
+      child.once("exit", (code) => resolve(code)),
+    );
 
-    await vi.waitFor(async () => expect(await project.exists("out/mdi/home.svg")).toBe(true), {
-      timeout: 15_000,
-      interval: 100,
-    });
+    await vi.waitFor(
+      async () => expect(await project.exists("out/mdi/home.svg")).toBe(true),
+      {
+        timeout: 15_000,
+        interval: 100,
+      },
+    );
 
     child.kill("SIGINT");
 

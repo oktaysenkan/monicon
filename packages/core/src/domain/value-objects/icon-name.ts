@@ -11,7 +11,7 @@ export interface IconName {
 
 /** Fails with `InvalidIconNameError` unless the input has exactly one colon. */
 export const parseIconName = (
-  input: string
+  input: string,
 ): Effect.Effect<IconName, InvalidIconNameError> => {
   const parts = input.split(":");
 

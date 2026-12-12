@@ -11,20 +11,28 @@ export class Skipped extends Schema.TaggedError<Skipped>()("Skipped", {
 }) {}
 
 /** Request `url`; fails with the warning to log when the request fails or its status isn't ok. */
-export const request = (fetch: typeof globalThis.fetch, url: string, options: RequestInit | undefined) =>
+export const request = (
+  fetch: typeof globalThis.fetch,
+  url: string,
+  options: RequestInit | undefined,
+) =>
   Effect.tryPromise({
     try: () => fetch(url, options),
     catch: () => new Skipped({ message: `Request to "${url}" failed.` }),
   }).pipe(
     Effect.filterOrFail(
       (response) => response.ok,
-      (response) => new Skipped({ message: `Request to "${url}" failed with status ${response.status}.` })
-    )
+      (response) =>
+        new Skipped({
+          message: `Request to "${url}" failed with status ${response.status}.`,
+        }),
+    ),
   );
 
 /** Read the body of the response from `url`; fails with the warning to log when that fails. */
 export const readBody = <A>(url: string, read: () => Promise<A>) =>
   Effect.tryPromise({
     try: read,
-    catch: () => new Skipped({ message: `Unable to parse response from "${url}".` }),
+    catch: () =>
+      new Skipped({ message: `Unable to parse response from "${url}".` }),
   });

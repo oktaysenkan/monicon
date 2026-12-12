@@ -15,11 +15,14 @@ export const pluginHookNames = [
 export type PluginHookName = (typeof pluginHookNames)[number];
 
 /** A plugin hook threw or rejected. */
-export class PluginError extends Schema.TaggedError<PluginError>()("PluginError", {
-  plugin: Schema.String,
-  hook: Schema.Literals(pluginHookNames),
-  cause: Schema.Unknown,
-}) {
+export class PluginError extends Schema.TaggedError<PluginError>()(
+  "PluginError",
+  {
+    plugin: Schema.String,
+    hook: Schema.Literals(pluginHookNames),
+    cause: Schema.Unknown,
+  },
+) {
   static {
     printAsError(this);
   }

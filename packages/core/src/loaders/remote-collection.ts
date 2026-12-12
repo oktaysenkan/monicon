@@ -15,12 +15,15 @@ export type RemoteCollectionLoaderOptions = Record<
 const loadSvg = Effect.fnUntraced(function* (
   fetch: typeof globalThis.fetch,
   url: string,
-  options: RequestInit | undefined
+  options: RequestInit | undefined,
 ) {
   const response = yield* request(fetch, url, options);
   const svg = yield* readBody(url, () => response.text());
 
-  if (!isValidSvg(svg)) return yield* new Skipped({ message: `The response from "${url}" is not a valid SVG.` });
+  if (!isValidSvg(svg))
+    return yield* new Skipped({
+      message: `The response from "${url}" is not a valid SVG.`,
+    });
 
   return svg;
 });
@@ -33,14 +36,16 @@ export const loadRemoteCollection: Loader<RemoteCollectionLoaderOptions> =
         const results = yield* Effect.forEach(
           Record.toEntries(input),
           ([name, source]) => {
-            const { url, options } = Predicate.isString(source) ? { url: source, options: undefined } : source;
+            const { url, options } = Predicate.isString(source)
+              ? { url: source, options: undefined }
+              : source;
 
             return loadSvg(fetch, url, options).pipe(
               Effect.map((svg) => [name, svg] as const),
-              Effect.result
+              Effect.result,
             );
           },
-          { concurrency: "unbounded" }
+          { concurrency: "unbounded" },
         );
 
         const [loaded, skipped] = Arr.partition(results, (result) => result);
@@ -49,5 +54,5 @@ export const loadRemoteCollection: Loader<RemoteCollectionLoaderOptions> =
         skipped.forEach(({ message }) => logger.warn(message));
 
         return Record.fromEntries(loaded);
-      })
+      }),
     );

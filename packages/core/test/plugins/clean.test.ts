@@ -27,7 +27,7 @@ describe("clean plugin", () => {
         "src/components/icons/mdi/account.tsx": "",
         "src/app.tsx": "",
       },
-      process.cwd()
+      process.cwd(),
     );
   });
 

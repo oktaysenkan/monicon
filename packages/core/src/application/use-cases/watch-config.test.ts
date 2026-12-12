@@ -1,6 +1,16 @@
 import { describe, expect, it, vi } from "@effect/vitest";
 import type { IconifyJSON } from "@iconify/types";
-import { Effect, Exit, FileSystem, Layer, Path, Predicate, Queue, Scope, Stream } from "effect";
+import {
+  Effect,
+  Exit,
+  FileSystem,
+  Layer,
+  Path,
+  Predicate,
+  Queue,
+  Scope,
+  Stream,
+} from "effect";
 import { TestClock } from "effect/testing";
 import { IconSetFetchError } from "../../domain/errors/icon-set-fetch-error";
 import { InvalidConfigError } from "../../domain/errors/invalid-config-error";
@@ -20,13 +30,17 @@ import {
 
 type Config = { icons: string[] };
 
-const iconSet = (prefix: string, names: ReadonlyArray<string>): IconifyJSON => ({
+const iconSet = (
+  prefix: string,
+  names: ReadonlyArray<string>,
+): IconifyJSON => ({
   prefix,
   icons: Object.fromEntries(names.map((name) => [name, { body: "<path/>" }])),
 });
 
 /** Wait, in real time, until `assertion` passes */
-const eventually = (assertion: () => void) => Effect.promise(() => vi.waitFor(assertion));
+const eventually = (assertion: () => void) =>
+  Effect.promise(() => vi.waitFor(assertion));
 
 /**
  * A watch over fake services, closed when the test ends. Requests for the icons in `slow` wait
@@ -41,7 +55,7 @@ const setup = Effect.fnUntraced(function* (
     /** Without a config file to watch */
     noConfigFile?: boolean;
     retryDelays?: RetryDelays;
-  } = {}
+  } = {},
 ) {
   const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() };
   const hooks: string[] = [];
@@ -59,25 +73,35 @@ const setup = Effect.fnUntraced(function* (
     IconSets.of({
       fetchIconSet: (prefix, names) =>
         down.has(prefix)
-          ? Effect.fail(new IconSetFetchError({ url: `https://api.iconify.design/${prefix}.json`, status: 503 }))
+          ? Effect.fail(
+              new IconSetFetchError({
+                url: `https://api.iconify.design/${prefix}.json`,
+                status: 503,
+              }),
+            )
           : names.some((name) => slow.has(name))
-          ? Effect.callback<IconifyJSON | null>((resume) => {
-              pending.set(names[0], () => resume(Effect.succeed(iconSet(prefix, names))));
-            })
-          : Effect.succeed(iconSet(prefix, names)),
+            ? Effect.callback<IconifyJSON | null>((resume) => {
+                pending.set(names[0], () =>
+                  resume(Effect.succeed(iconSet(prefix, names))),
+                );
+              })
+            : Effect.succeed(iconSet(prefix, names)),
       fetchCollection: () => Effect.succeed(null),
-    })
+    }),
   );
 
   const services = Layer.mergeAll(
     iconSets,
-    Layer.succeed(LoaderFetch, LoaderFetch.of({ make: Effect.succeed(() => fetch) })),
+    Layer.succeed(
+      LoaderFetch,
+      LoaderFetch.of({ make: Effect.succeed(() => fetch) }),
+    ),
     FileSystem.layerNoop({
       makeDirectory: () => Effect.void,
       writeFileString: (path) => Effect.sync(() => void written.push(path)),
     }),
     Path.layer,
-    EffectLogger.layer(logger)
+    EffectLogger.layer(logger),
   );
 
   let releaseBeforeWrite = () => {};
@@ -91,7 +115,8 @@ const setup = Effect.fnUntraced(function* (
     },
     beforeWriteFiles: () => {
       hooks.push("beforeWriteFiles");
-      if (options.slowBeforeWrite && started) return new Promise<void>((resolve) => (releaseBeforeWrite = resolve));
+      if (options.slowBeforeWrite && started)
+        return new Promise<void>((resolve) => (releaseBeforeWrite = resolve));
     },
     afterWriteFiles: () => void hooks.push("afterWriteFiles"),
   });
@@ -100,24 +125,29 @@ const setup = Effect.fnUntraced(function* (
   // Like reading the file again: the latest content wins
   const reloadConfig = vi.fn(() => {
     const next = configs.at(-1)!;
-    return Predicate.isTagged(next, "InvalidConfigError") ? Effect.fail(next) : Effect.succeed(next);
+    return Predicate.isTagged(next, "InvalidConfigError")
+      ? Effect.fail(next)
+      : Effect.succeed(next);
   });
 
-  const watch = watchConfig(options.noConfigFile ? null : Stream.fromQueue(changes), {
-    initial: options.initial ?? { icons: [] },
-    reload: Effect.suspend(reloadConfig),
-    isTransient: (error) => Predicate.isTagged(error, "IconSetFetchError"),
-    retryDelays: options.retryDelays ?? DEFAULT_RETRY_DELAYS,
-    generate: (config: Config) =>
-      generate({
-        icons: config.icons,
-        collections: [],
-        loaders: {},
-        plugins: [plugin],
-        configFilePath: "/monicon.config.ts",
-        configUpdated: true,
-      }),
-  });
+  const watch = watchConfig(
+    options.noConfigFile ? null : Stream.fromQueue(changes),
+    {
+      initial: options.initial ?? { icons: [] },
+      reload: Effect.suspend(reloadConfig),
+      isTransient: (error) => Predicate.isTagged(error, "IconSetFetchError"),
+      retryDelays: options.retryDelays ?? DEFAULT_RETRY_DELAYS,
+      generate: (config: Config) =>
+        generate({
+          icons: config.icons,
+          collections: [],
+          loaders: {},
+          plugins: [plugin],
+          configFilePath: "/monicon.config.ts",
+          configUpdated: true,
+        }),
+    },
+  );
 
   return {
     logger,
@@ -135,12 +165,14 @@ const setup = Effect.fnUntraced(function* (
           started = true;
           hooks.length = 0;
           written.length = 0;
-        })
-      )
+        }),
+      ),
     ),
     stop: Scope.close(scope, Exit.void),
     change: (next: Config | InvalidConfigError) =>
-      Effect.sync(() => configs.push(next)).pipe(Effect.andThen(Queue.offer(changes, undefined))),
+      Effect.sync(() => configs.push(next)).pipe(
+        Effect.andThen(Queue.offer(changes, undefined)),
+      ),
     release: (name: string) => pending.get(name)?.(),
     isPending: (name: string) => pending.has(name),
     releaseBeforeWrite: () => releaseBeforeWrite(),
@@ -160,24 +192,32 @@ describe("watch config", () => {
       yield* watch.change({ icons: ["mdi:home"] });
 
       yield* eventually(() => expect(watch.written).toEqual(["mdi:home"]));
-      expect(watch.logger.info).toHaveBeenCalledWith("Config updated, re-generating icons...");
-    })
+      expect(watch.logger.info).toHaveBeenCalledWith(
+        "Config updated, re-generating icons...",
+      );
+    }),
   );
 
-  it.effect("interrupts a generation that hasn't started writing: no files written, later hooks not called", () =>
-    Effect.gen(function* () {
-      const watch = yield* setup();
-      watch.slow.add("account");
-      yield* watch.start;
+  it.effect(
+    "interrupts a generation that hasn't started writing: no files written, later hooks not called",
+    () =>
+      Effect.gen(function* () {
+        const watch = yield* setup();
+        watch.slow.add("account");
+        yield* watch.start;
 
-      yield* watch.change({ icons: ["mdi:account"] });
-      yield* eventually(() => expect(watch.isPending("account")).toBe(true));
+        yield* watch.change({ icons: ["mdi:account"] });
+        yield* eventually(() => expect(watch.isPending("account")).toBe(true));
 
-      yield* watch.change({ icons: ["mdi:home"] });
+        yield* watch.change({ icons: ["mdi:home"] });
 
-      yield* eventually(() => expect(watch.written).toEqual(["mdi:home"]));
-      expect(watch.hooks).toEqual(["generate mdi:home", "beforeWriteFiles", "afterWriteFiles"]);
-    })
+        yield* eventually(() => expect(watch.written).toEqual(["mdi:home"]));
+        expect(watch.hooks).toEqual([
+          "generate mdi:home",
+          "beforeWriteFiles",
+          "afterWriteFiles",
+        ]);
+      }),
   );
 
   it.live("lets a generation finish once it has reached beforeWriteFiles", () =>
@@ -186,33 +226,53 @@ describe("watch config", () => {
       yield* watch.start;
 
       yield* watch.change({ icons: ["mdi:account"] });
-      yield* eventually(() => expect(watch.hooks).toContain("beforeWriteFiles"));
+      yield* eventually(() =>
+        expect(watch.hooks).toContain("beforeWriteFiles"),
+      );
 
       yield* watch.change({ icons: ["mdi:home"] });
       yield* Effect.sleep("20 millis");
       expect(watch.written).toEqual([]);
 
       watch.releaseBeforeWrite();
-      yield* eventually(() => expect(watch.hooks.filter((hook) => hook === "beforeWriteFiles")).toHaveLength(2));
+      yield* eventually(() =>
+        expect(
+          watch.hooks.filter((hook) => hook === "beforeWriteFiles"),
+        ).toHaveLength(2),
+      );
       watch.releaseBeforeWrite();
 
-      yield* eventually(() => expect(watch.written).toEqual(["mdi:account", "mdi:home"]));
-      expect(watch.hooks.slice(0, 3)).toEqual(["generate mdi:account", "beforeWriteFiles", "afterWriteFiles"]);
-    })
+      yield* eventually(() =>
+        expect(watch.written).toEqual(["mdi:account", "mdi:home"]),
+      );
+      expect(watch.hooks.slice(0, 3)).toEqual([
+        "generate mdi:account",
+        "beforeWriteFiles",
+        "afterWriteFiles",
+      ]);
+    }),
   );
 
   it.effect("logs an invalid new config and keeps watching", () =>
     Effect.gen(function* () {
       const watch = yield* setup();
       yield* watch.start;
-      const invalid = new InvalidConfigError({ path: "icons", reason: "Expected an array of strings" });
+      const invalid = new InvalidConfigError({
+        path: "icons",
+        reason: "Expected an array of strings",
+      });
 
       yield* watch.change(invalid);
-      yield* eventually(() => expect(watch.logger.error).toHaveBeenCalledWith(CONFIG_CHANGE_FAILED, invalid));
+      yield* eventually(() =>
+        expect(watch.logger.error).toHaveBeenCalledWith(
+          CONFIG_CHANGE_FAILED,
+          invalid,
+        ),
+      );
 
       yield* watch.change({ icons: ["mdi:home"] });
       yield* eventually(() => expect(watch.written).toEqual(["mdi:home"]));
-    })
+    }),
   );
 
   it.effect("keeps watching when the logger throws", () =>
@@ -228,7 +288,7 @@ describe("watch config", () => {
 
       yield* watch.change({ icons: ["mdi:home"] });
       yield* eventually(() => expect(watch.written).toEqual(["mdi:home"]));
-    })
+    }),
   );
 
   it.effect("logs a failed generation, without raising it", () =>
@@ -241,26 +301,28 @@ describe("watch config", () => {
       yield* eventually(() =>
         expect(watch.logger.error).toHaveBeenCalledWith(
           CONFIG_CHANGE_FAILED,
-          expect.objectContaining({ _tag: "InvalidIconNameError" })
-        )
+          expect.objectContaining({ _tag: "InvalidIconNameError" }),
+        ),
       );
-    })
+    }),
   );
 
-  it.effect("closing the scope interrupts a running generation before writing", () =>
-    Effect.gen(function* () {
-      const watch = yield* setup();
-      watch.slow.add("account");
-      yield* watch.start;
+  it.effect(
+    "closing the scope interrupts a running generation before writing",
+    () =>
+      Effect.gen(function* () {
+        const watch = yield* setup();
+        watch.slow.add("account");
+        yield* watch.start;
 
-      yield* watch.change({ icons: ["mdi:account"] });
-      yield* eventually(() => expect(watch.isPending("account")).toBe(true));
+        yield* watch.change({ icons: ["mdi:account"] });
+        yield* eventually(() => expect(watch.isPending("account")).toBe(true));
 
-      yield* watch.stop;
+        yield* watch.stop;
 
-      expect(watch.written).toEqual([]);
-      expect(watch.hooks).toEqual([]);
-    })
+        expect(watch.written).toEqual([]);
+        expect(watch.hooks).toEqual([]);
+      }),
   );
 
   it.live("doesn't regenerate after the scope closes", () =>
@@ -274,52 +336,71 @@ describe("watch config", () => {
 
       expect(watch.reloadConfig).not.toHaveBeenCalled();
       expect(watch.written).toEqual([]);
-    })
+    }),
   );
 });
 
 describe("watch config: failed generations", () => {
   const iconifyDown = expect.objectContaining({ _tag: "IconSetFetchError" });
 
-  it.effect("keeps watching when the first generation fails, and applies the next config change", () =>
-    Effect.gen(function* () {
-      const watch = yield* setup({ initial: { icons: ["home"] } });
+  it.effect(
+    "keeps watching when the first generation fails, and applies the next config change",
+    () =>
+      Effect.gen(function* () {
+        const watch = yield* setup({ initial: { icons: ["home"] } });
 
-      yield* watch.start;
+        yield* watch.start;
 
-      expect(watch.logger.error).toHaveBeenCalledWith(
-        FIRST_GENERATION_FAILED,
-        expect.objectContaining({ _tag: "InvalidIconNameError" })
-      );
+        expect(watch.logger.error).toHaveBeenCalledWith(
+          FIRST_GENERATION_FAILED,
+          expect.objectContaining({ _tag: "InvalidIconNameError" }),
+        );
 
-      yield* watch.change({ icons: ["mdi:home"] });
-      yield* eventually(() => expect(watch.written).toEqual(["mdi:home"]));
-    })
+        yield* watch.change({ icons: ["mdi:home"] });
+        yield* eventually(() => expect(watch.written).toEqual(["mdi:home"]));
+      }),
   );
 
-  it.effect("fails when the first generation fails and nothing would try it again", () =>
-    Effect.gen(function* () {
-      const watch = yield* setup({ initial: { icons: ["home"] }, noConfigFile: true });
+  it.effect(
+    "fails when the first generation fails and nothing would try it again",
+    () =>
+      Effect.gen(function* () {
+        const watch = yield* setup({
+          initial: { icons: ["home"] },
+          noConfigFile: true,
+        });
 
-      expect(yield* Effect.flip(watch.start)).toMatchObject({ _tag: "InvalidIconNameError" });
-    })
+        expect(yield* Effect.flip(watch.start)).toMatchObject({
+          _tag: "InvalidIconNameError",
+        });
+      }),
   );
 
-  it.effect("tries a first generation whose request failed again, until it succeeds", () =>
-    Effect.gen(function* () {
-      const watch = yield* setup({ initial: { icons: ["mdi:home"] }, noConfigFile: true });
-      watch.down.add("mdi");
+  it.effect(
+    "tries a first generation whose request failed again, until it succeeds",
+    () =>
+      Effect.gen(function* () {
+        const watch = yield* setup({
+          initial: { icons: ["mdi:home"] },
+          noConfigFile: true,
+        });
+        watch.down.add("mdi");
 
-      yield* watch.start;
-      expect(watch.logger.error).toHaveBeenCalledWith(retryingIn(FIRST_GENERATION_FAILED, 5_000), iconifyDown);
+        yield* watch.start;
+        expect(watch.logger.error).toHaveBeenCalledWith(
+          retryingIn(FIRST_GENERATION_FAILED, 5_000),
+          iconifyDown,
+        );
 
-      yield* TestClock.adjust("5 seconds");
-      yield* eventually(() => expect(watch.logger.error).toHaveBeenCalledTimes(2));
-      watch.down.delete("mdi");
+        yield* TestClock.adjust("5 seconds");
+        yield* eventually(() =>
+          expect(watch.logger.error).toHaveBeenCalledTimes(2),
+        );
+        watch.down.delete("mdi");
 
-      yield* TestClock.adjust("10 seconds");
-      yield* eventually(() => expect(watch.written).toEqual(["mdi:home"]));
-    })
+        yield* TestClock.adjust("10 seconds");
+        yield* eventually(() => expect(watch.written).toEqual(["mdi:home"]));
+      }),
   );
 
   it.effect("waits twice as long after each failed try, up to a minute", () =>
@@ -330,17 +411,21 @@ describe("watch config: failed generations", () => {
       yield* watch.start;
 
       for (const [tries, delay] of [5, 10, 20, 40, 60, 60].entries()) {
-        yield* eventually(() => expect(watch.logger.error).toHaveBeenCalledTimes(tries + 1));
+        yield* eventually(() =>
+          expect(watch.logger.error).toHaveBeenCalledTimes(tries + 1),
+        );
         yield* TestClock.adjust(`${delay} seconds`);
       }
 
-      yield* eventually(() => expect(watch.logger.error).toHaveBeenCalledTimes(7));
+      yield* eventually(() =>
+        expect(watch.logger.error).toHaveBeenCalledTimes(7),
+      );
       expect(errorMessages(watch.logger)).toEqual(
         [5_000, 10_000, 20_000, 40_000, 60_000, 60_000, 60_000].map((delay) =>
-          retryingIn(FIRST_GENERATION_FAILED, delay)
-        )
+          retryingIn(FIRST_GENERATION_FAILED, delay),
+        ),
       );
-    })
+    }),
   );
 
   it.effect("tries a config change whose request failed again", () =>
@@ -351,18 +436,24 @@ describe("watch config: failed generations", () => {
 
       yield* watch.change({ icons: ["mdi:home"] });
       yield* eventually(() =>
-        expect(watch.logger.error).toHaveBeenCalledWith(retryingIn(CONFIG_CHANGE_FAILED, 5_000), iconifyDown)
+        expect(watch.logger.error).toHaveBeenCalledWith(
+          retryingIn(CONFIG_CHANGE_FAILED, 5_000),
+          iconifyDown,
+        ),
       );
       watch.down.delete("mdi");
 
       yield* TestClock.adjust("5 seconds");
       yield* eventually(() => expect(watch.written).toEqual(["mdi:home"]));
-    })
+    }),
   );
 
   it.live("stops trying a config again once it changes", () =>
     Effect.gen(function* () {
-      const watch = yield* setup({ initial: { icons: ["mdi:account"] }, retryDelays: { first: 20, max: 80 } });
+      const watch = yield* setup({
+        initial: { icons: ["mdi:account"] },
+        retryDelays: { first: 20, max: 80 },
+      });
       watch.down.add("mdi");
       yield* watch.start;
 
@@ -372,12 +463,15 @@ describe("watch config: failed generations", () => {
       yield* Effect.sleep("200 millis");
 
       expect(watch.written).toEqual(["lucide:heart"]);
-    })
+    }),
   );
 
   it.live("stops trying again once the scope closes", () =>
     Effect.gen(function* () {
-      const watch = yield* setup({ initial: { icons: ["mdi:home"] }, retryDelays: { first: 20, max: 80 } });
+      const watch = yield* setup({
+        initial: { icons: ["mdi:home"] },
+        retryDelays: { first: 20, max: 80 },
+      });
       watch.down.add("mdi");
       yield* watch.start;
 
@@ -386,6 +480,6 @@ describe("watch config: failed generations", () => {
       yield* Effect.sleep("200 millis");
 
       expect(watch.written).toEqual([]);
-    })
+    }),
   );
 });

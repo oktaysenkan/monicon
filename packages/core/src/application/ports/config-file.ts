@@ -14,7 +14,9 @@ export class ConfigFile extends Context.Service<
     /** Search for the config file from the working directory, or `null` when there is none. */
     readonly find: Effect.Effect<LoadedConfigFile | null, ConfigLoadError>;
     /** Load the config file at `filepath` again, bypassing every cache. */
-    readonly load: (filepath: string) => Effect.Effect<LoadedConfigFile, ConfigLoadError>;
+    readonly load: (
+      filepath: string,
+    ) => Effect.Effect<LoadedConfigFile, ConfigLoadError>;
   }
 >()("@monicon/core/ConfigFile") {}
 
@@ -26,6 +28,8 @@ export class ConfigWatcher extends Context.Service<
      * Start watching the file at `filepath`, once the watcher is ready. The stream emits on every
      * change; the watcher closes with the scope.
      */
-    readonly watch: (filepath: string) => Effect.Effect<Stream.Stream<void>, never, Scope.Scope>;
+    readonly watch: (
+      filepath: string,
+    ) => Effect.Effect<Stream.Stream<void>, never, Scope.Scope>;
   }
 >()("@monicon/core/ConfigWatcher") {}

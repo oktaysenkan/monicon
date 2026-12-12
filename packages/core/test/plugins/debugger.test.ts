@@ -3,7 +3,9 @@ import type { Icon } from "../../src";
 import { debuggerPlugin } from "../../src/plugins";
 import { recordingLogger } from "./generate";
 
-const icons: Icon[] = [{ name: "mdi:home", body: "", svg: "<svg/>", width: 24, height: 24 }];
+const icons: Icon[] = [
+  { name: "mdi:home", body: "", svg: "<svg/>", width: 24, height: 24 },
+];
 const files = [{ path: "/out/mdi/home.svg", content: "<svg/>" }];
 
 const runHooks = (options: Parameters<typeof debuggerPlugin>[0]) => {

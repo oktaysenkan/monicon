@@ -7,12 +7,7 @@
     "module": "ESNext",
     "target": "es6",
     "jsx": "preserve",
-    "baseUrl": ".",
+    "baseUrl": "."
   },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.d.ts",
-    "src/**/*.tsx",
-    "src/**/*.vue"
-  ],
+  "include": ["src/**/*.ts", "src/**/*.d.ts", "src/**/*.tsx", "src/**/*.vue"]
 }

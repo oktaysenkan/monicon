@@ -8,15 +8,19 @@ import { ConfigLoadError } from "../../domain/errors/config-load-error";
 
 const isEsmOnlyError = (error: unknown) =>
   (Predicate.hasProperty(error, "code") &&
-    (error.code === "ERR_REQUIRE_ESM" || error.code === "ERR_REQUIRE_ASYNC_MODULE")) ||
+    (error.code === "ERR_REQUIRE_ESM" ||
+      error.code === "ERR_REQUIRE_ASYNC_MODULE")) ||
   (error instanceof SyntaxError &&
-    /Cannot use import statement outside a module|Unexpected token 'export'/.test(error.message));
+    /Cannot use import statement outside a module|Unexpected token 'export'/.test(
+      error.message,
+    ));
 
 /**
  * Node's own `import()`, also in the CommonJS build: esbuild leaves an import of a computed
  * specifier as it is, where it would turn `import("x")` into `require("x")`
  */
-const dynamicImport = (specifier: string): Promise<{ default?: unknown }> => import(specifier);
+const dynamicImport = (specifier: string): Promise<{ default?: unknown }> =>
+  import(specifier);
 
 /** Import an ES module config, bypassing the module cache so an edited config is read again. */
 const importFresh = (filepath: string) => {
@@ -29,7 +33,8 @@ const importFresh = (filepath: string) => {
 
 /** Whether `require()` returned an ES module, as Node.js does with require(esm) */
 const isEsModule = (value: unknown) =>
-  (value as { [Symbol.toStringTag]?: unknown } | null)?.[Symbol.toStringTag] === "Module";
+  (value as { [Symbol.toStringTag]?: unknown } | null)?.[Symbol.toStringTag] ===
+  "Module";
 
 /**
  * Load a JS config with `require()`, and an ES module with `import()`. Node.js keeps an ES module
@@ -44,7 +49,7 @@ const loadJs: Loader = (filepath, content) =>
         if (!isEsmOnlyError(error)) throw error;
 
         return importFresh(filepath);
-      }
+      },
     );
 
 /**
@@ -53,13 +58,15 @@ const loadJs: Loader = (filepath, content) =>
  * in the require cache, which breaks webpack's persistent cache once it is deleted.
  */
 const loadTs: Loader = (filepath) =>
-  createJiti(filepath, { moduleCache: false }).import(filepath, { default: true });
+  createJiti(filepath, { moduleCache: false }).import(filepath, {
+    default: true,
+  });
 
 /** A config file was found but its loader failed; carries the path to `ConfigLoadError`. */
 class LoadFailure {
   constructor(
     readonly filepath: string,
-    readonly cause: unknown
+    readonly cause: unknown,
   ) {}
 }
 
@@ -73,7 +80,17 @@ const withFilepath =
       });
 
 /** Every config file format, in cosmiconfig's order, then the CommonJS and ES TypeScript modules */
-const extensions = ["json", "yaml", "yml", "js", "ts", "cjs", "mjs", "cts", "mts"];
+const extensions = [
+  "json",
+  "yaml",
+  "yml",
+  "js",
+  "ts",
+  "cjs",
+  "mjs",
+  "cts",
+  "mts",
+];
 
 /**
  * Where to look for the config, in each directory from the working directory up: `package.json`'s
@@ -87,7 +104,7 @@ const searchPlaces = [
   ".config/moniconrc",
   ...extensions.map((extension) => `.config/moniconrc.${extension}`),
   ...["js", "ts", "cjs", "mjs", "cts", "mts", "json", "yaml", "yml"].map(
-    (extension) => `monicon.config.${extension}`
+    (extension) => `monicon.config.${extension}`,
   ),
 ];
 
@@ -103,13 +120,20 @@ const explorer = cosmiconfig("monicon", {
       ".ts": loadTs,
       ".cts": loadTs,
       ".mts": loadTs,
-    }).map(([extension, loader]) => [extension, withFilepath(loader)])
+    }).map(([extension, loader]) => [extension, withFilepath(loader)]),
   ),
 });
 
-const toConfigFile = ({ filepath, config }: { filepath: string; config?: unknown }) => ({
+const toConfigFile = ({
   filepath,
-  config: (Predicate.hasProperty(config, "default") && config.default) || config,
+  config,
+}: {
+  filepath: string;
+  config?: unknown;
+}) => ({
+  filepath,
+  config:
+    (Predicate.hasProperty(config, "default") && config.default) || config,
 });
 
 const toConfigLoadError = (fallbackPath: string) => (error: unknown) =>
@@ -130,6 +154,10 @@ export const layer = Layer.succeed(
       Effect.tryPromise({
         try: () => explorer.load(filepath),
         catch: toConfigLoadError(filepath),
-      }).pipe(Effect.map((result) => toConfigFile(result ?? { filepath, config: undefined }))),
-  })
+      }).pipe(
+        Effect.map((result) =>
+          toConfigFile(result ?? { filepath, config: undefined }),
+        ),
+      ),
+  }),
 );

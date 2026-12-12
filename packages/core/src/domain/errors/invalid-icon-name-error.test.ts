@@ -7,7 +7,7 @@ describe("InvalidIconNameError", () => {
     const printed = inspect(new InvalidIconNameError({ input: "home" }));
 
     expect(printed).toMatch(
-      /^InvalidIconNameError: Invalid icon format: home\. Expected format: "prefix:name"\n\s+at /
+      /^InvalidIconNameError: Invalid icon format: home\. Expected format: "prefix:name"\n\s+at /,
     );
     expect(printed).toContain("input: 'home'");
     expect(printed).toContain("_tag: 'InvalidIconNameError'");

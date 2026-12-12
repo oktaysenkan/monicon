@@ -14,7 +14,7 @@ export type FileCreationOptions = {
   outputPath?: ((icon: Icon) => string | undefined) | string;
   fileName?: ((icon: Icon) => string | undefined) | string;
   extension?: ((icon: Icon) => string | undefined) | string;
-  content?: ((icon: Icon) => string | Promise<string>) | string
+  content?: ((icon: Icon) => string | Promise<string>) | string;
 };
 
 type HasRequiredKey<T extends object> = {} extends T ? false : true;
@@ -83,7 +83,7 @@ const getOutputPath = (icon: Icon, options: GenericPluginOptions) => {
 const generateIconFiles = async (
   icons: Icon[],
   options: GenericPluginOptions,
-  context: MoniconPluginGenerateContext
+  context: MoniconPluginGenerateContext,
 ) => {
   const files = await Promise.all(
     icons.map(async (icon) => {
@@ -102,7 +102,7 @@ const generateIconFiles = async (
 
       if (!content) {
         context.logger.warn(
-          `No content found for icon "${icon.name}" in "${options?.name}" plugin`
+          `No content found for icon "${icon.name}" in "${options?.name}" plugin`,
         );
         return;
       }
@@ -115,7 +115,7 @@ const generateIconFiles = async (
       };
 
       return file;
-    })
+    }),
   );
 
   return files.filter((file): file is MoniconPluginFile => !!file);

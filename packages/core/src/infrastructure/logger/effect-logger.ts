@@ -22,7 +22,8 @@ export const toEffectLogger = (logger: MoniconLogger) =>
   Logger.make(({ logLevel, message }) => {
     const [text, error] = Arr.isArray(message) ? message : [message];
 
-    const args: [string, ...unknown[]] = error === undefined ? [String(text)] : [String(text), error];
+    const args: [string, ...unknown[]] =
+      error === undefined ? [String(text)] : [String(text), error];
 
     switch (logLevel) {
       case "Info":
@@ -36,4 +37,5 @@ export const toEffectLogger = (logger: MoniconLogger) =>
   });
 
 /** Send every Effect log to `logger`, the console's by default, instead of Effect's own loggers. */
-export const layer = (logger: MoniconLogger = consoleLogger) => Logger.layer([toEffectLogger(logger)]);
+export const layer = (logger: MoniconLogger = consoleLogger) =>
+  Logger.layer([toEffectLogger(logger)]);

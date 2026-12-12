@@ -18,7 +18,7 @@ export default {
     "logos:apache",
     "lucide:badge-check",
     "lucide:cloud-download",
-    "material-symbols:10k"
+    "material-symbols:10k",
   ],
   // collections: ["lucide"],
   loaders: {

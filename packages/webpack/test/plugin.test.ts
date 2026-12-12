@@ -3,7 +3,12 @@ import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import webpack from "webpack";
 import { generic } from "@monicon/core/plugins";
-import { captureConsole, createProject, fakeIconify, useFakeIconify } from "@monicon/test-utils";
+import {
+  captureConsole,
+  createProject,
+  fakeIconify,
+  useFakeIconify,
+} from "@monicon/test-utils";
 import { MoniconPlugin } from "../src";
 
 describe("webpack plugin", () => {
@@ -12,7 +17,8 @@ describe("webpack plugin", () => {
   it("generates the icons before compiling", async () => {
     captureConsole();
     const project = await createProject({
-      "src/index.js": 'import home from "./icons/mdi/home.js";\nconsole.log(home);',
+      "src/index.js":
+        'import home from "./icons/mdi/home.js";\nconsole.log(home);',
     });
     fakeIconify.state.delayMs = 500;
 
@@ -46,9 +52,11 @@ describe("webpack plugin shutdown", () => {
 
   it("stops watching the config when the compiler closes", async () => {
     captureConsole();
-    const config = (icons: string[]) => `module.exports = { icons: ${JSON.stringify(icons)} };`;
+    const config = (icons: string[]) =>
+      `module.exports = { icons: ${JSON.stringify(icons)} };`;
     const project = await createProject({
-      "src/index.js": 'import home from "./icons/mdi/home.js";\nconsole.log(home);',
+      "src/index.js":
+        'import home from "./icons/mdi/home.js";\nconsole.log(home);',
       "monicon.config.js": config(["mdi:home"]),
     });
 
@@ -75,7 +83,10 @@ describe("webpack plugin shutdown", () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
     await promisify(compiler.close.bind(compiler))();
 
-    await project.writeFile("monicon.config.js", config(["mdi:home", "mdi:account"]));
+    await project.writeFile(
+      "monicon.config.js",
+      config(["mdi:home", "mdi:account"]),
+    );
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
     expect(await project.exists("src/icons/mdi/account.js")).toBe(false);

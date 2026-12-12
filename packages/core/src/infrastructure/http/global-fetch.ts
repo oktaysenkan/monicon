@@ -7,5 +7,9 @@ import { FetchHttpClient } from "effect/http";
  * ignored. Also provides that `Fetch` to the loader `fetch`.
  */
 export const layer = FetchHttpClient.layer.pipe(
-  Layer.provideMerge(Layer.succeed(FetchHttpClient.Fetch, (input, init) => globalThis.fetch(input, init)))
+  Layer.provideMerge(
+    Layer.succeed(FetchHttpClient.Fetch, (input, init) =>
+      globalThis.fetch(input, init),
+    ),
+  ),
 );

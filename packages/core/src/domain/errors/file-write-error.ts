@@ -3,10 +3,13 @@ import { describeCause } from "./describe-cause";
 import { printAsError } from "./print-as-error";
 
 /** Writing a generated file failed. */
-export class FileWriteError extends Schema.TaggedError<FileWriteError>()("FileWriteError", {
-  path: Schema.String,
-  cause: Schema.Unknown,
-}) {
+export class FileWriteError extends Schema.TaggedError<FileWriteError>()(
+  "FileWriteError",
+  {
+    path: Schema.String,
+    cause: Schema.Unknown,
+  },
+) {
   static {
     printAsError(this);
   }

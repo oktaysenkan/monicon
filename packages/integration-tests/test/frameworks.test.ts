@@ -2,7 +2,12 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { describeExit, sleep, waitUntil } from "../src/app-process";
 import { ExampleApp } from "../src/example-app";
 import { frameworks } from "../src/frameworks";
-import { CONFIG_CHANGE_FAILED, FIRST_GENERATION_RETRY, ICONIFY_DOWN, MONICON_ERROR } from "./patterns";
+import {
+  CONFIG_CHANGE_FAILED,
+  FIRST_GENERATION_RETRY,
+  ICONIFY_DOWN,
+  MONICON_ERROR,
+} from "./patterns";
 
 /** What the debugger plugin in each example's config logs once the icons are written */
 const ICONS_WRITTEN = /\[Debugger Plugin\] After write files/;
@@ -14,7 +19,7 @@ const requestWhenUp = async (url: string) => {
   while (Date.now() < deadline) {
     const answered = await fetch(url).then(
       () => true,
-      () => false
+      () => false,
     );
 
     if (answered) return;
@@ -45,7 +50,11 @@ describe.each(frameworks)("$name", (framework) => {
     const firstGeneration = await app.waitForOutput(ICONS_WRITTEN);
 
     // Remix's dev server runs a second Vite server, whose generation cleans the folder again
-    await waitUntil(() => example.missingIcons().length === 0, 30_000, "the icons to be generated");
+    await waitUntil(
+      () => example.missingIcons().length === 0,
+      30_000,
+      "the icons to be generated",
+    );
 
     return { app, firstGeneration };
   };
@@ -97,7 +106,7 @@ describe.each(frameworks)("$name", (framework) => {
     await waitUntil(
       () => example.missingIcons().length === 0,
       30_000,
-      `mdi:star to be generated. The app's output:\n${app.output.slice(firstGeneration)}`
+      `mdi:star to be generated. The app's output:\n${app.output.slice(firstGeneration)}`,
     );
 
     expect(app.output).not.toMatch(MONICON_ERROR);
@@ -110,7 +119,9 @@ describe.each(frameworks)("$name", (framework) => {
     example.network.setIconify("down");
     example.addIconToConfig("mdi:star");
 
-    const failure = await app.waitForOutput(CONFIG_CHANGE_FAILED, { from: firstGeneration });
+    const failure = await app.waitForOutput(CONFIG_CHANGE_FAILED, {
+      from: firstGeneration,
+    });
 
     expect(app.output.slice(firstGeneration)).toMatch(ICONIFY_DOWN);
     expect(example.missingIcons(icons)).toEqual([]);
@@ -121,7 +132,7 @@ describe.each(frameworks)("$name", (framework) => {
     await waitUntil(
       () => example.missingIcons().length === 0,
       30_000,
-      `mdi:star and mdi:heart to be generated. The app's output:\n${app.output.slice(failure)}`
+      `mdi:star and mdi:heart to be generated. The app's output:\n${app.output.slice(failure)}`,
     );
   });
 
@@ -144,7 +155,7 @@ describe.each(frameworks)("$name", (framework) => {
     await waitUntil(
       () => example.missingIcons().length === 0,
       90_000,
-      `the icons to be generated. The app's output:\n${app.output.slice(failure)}`
+      `the icons to be generated. The app's output:\n${app.output.slice(failure)}`,
     );
     expect(app.isGroupRunning()).toBe(true);
   });
@@ -157,9 +168,13 @@ describe.each(frameworks)("$name", (framework) => {
       app.signalAll(signal);
 
       await app.waitForExit(20_000);
-      await waitUntil(() => !app.isGroupRunning(), 10_000, "the processes the app started to exit");
+      await waitUntil(
+        () => !app.isGroupRunning(),
+        10_000,
+        "the processes the app started to exit",
+      );
 
       expect(app.output.slice(firstGeneration)).not.toMatch(MONICON_ERROR);
-    }
+    },
   );
 });

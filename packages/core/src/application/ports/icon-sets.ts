@@ -9,9 +9,11 @@ export class IconSets extends Context.Service<
     /** Fetch the icon set of `prefix` with the given icon names. */
     readonly fetchIconSet: (
       prefix: string,
-      names: ReadonlyArray<string>
+      names: ReadonlyArray<string>,
     ) => Effect.Effect<IconifyJSON | null, IconSetFetchError>;
     /** Fetch the full icon set of a collection. */
-    readonly fetchCollection: (prefix: string) => Effect.Effect<IconifyJSON | null, IconSetFetchError>;
+    readonly fetchCollection: (
+      prefix: string,
+    ) => Effect.Effect<IconifyJSON | null, IconSetFetchError>;
   }
 >()("@monicon/core/IconSets") {}

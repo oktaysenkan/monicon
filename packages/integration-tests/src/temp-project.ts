@@ -12,11 +12,15 @@ export class TempProject {
   readonly network = new TestNetwork();
   private readonly processes: AppProcess[] = [];
 
-  constructor(files: Record<string, string>, parent = path.join(repoRoot, "packages/integration-tests/.tmp")) {
+  constructor(
+    files: Record<string, string>,
+    parent = path.join(repoRoot, "packages/integration-tests/.tmp"),
+  ) {
     fs.mkdirSync(parent, { recursive: true });
     this.dir = fs.mkdtempSync(path.join(parent, "project-"));
 
-    for (const [file, content] of Object.entries(files)) this.write(file, content);
+    for (const [file, content] of Object.entries(files))
+      this.write(file, content);
   }
 
   write(file: string, content: string) {

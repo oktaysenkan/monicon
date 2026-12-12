@@ -6,9 +6,15 @@ import type { IconSetFetchError } from "../domain/errors/icon-set-fetch-error";
 import type { InvalidConfigError } from "../domain/errors/invalid-config-error";
 import type { InvalidIconNameError } from "../domain/errors/invalid-icon-name-error";
 import type { LoaderError } from "../domain/errors/loader-error";
-import type { PluginError, PluginHookName } from "../domain/errors/plugin-error";
+import type {
+  PluginError,
+  PluginHookName,
+} from "../domain/errors/plugin-error";
 
-type Named<Name extends string, Fields = {}> = Error & { name: Name; _tag: Name } & Fields;
+type Named<Name extends string, Fields = {}> = Error & {
+  name: Name;
+  _tag: Name;
+} & Fields;
 
 /**
  * An error that stopped a generation. `name` and `_tag` are equal and stable: check them to tell

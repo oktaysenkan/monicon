@@ -19,7 +19,8 @@ export const loadLocalCollection: Loader<LocalCollectionLoaderOptions> =
       Effect.gen(function* () {
         const directory = Predicate.isString(input) ? input : input.directory;
 
-        if (!directory) return yield* Effect.fail(new Error("directory is required"));
+        if (!directory)
+          return yield* Effect.fail(new Error("directory is required"));
 
         const directoryAbsolutePath = path.resolve(directory);
 
@@ -38,7 +39,7 @@ export const loadLocalCollection: Loader<LocalCollectionLoaderOptions> =
 
           if (Result.isFailure(read)) {
             logger.warn(
-              `The file "${filePath}" was not found. This file might not exist, or the required icon file might not be in the correct format.`
+              `The file "${filePath}" was not found. This file might not exist, or the required icon file might not be in the correct format.`,
             );
             return Result.failVoid;
           }
@@ -60,5 +61,5 @@ export const loadLocalCollection: Loader<LocalCollectionLoaderOptions> =
         });
 
         return Record.fromEntries(icons);
-      })
+      }),
     );
