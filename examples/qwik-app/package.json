@@ -31,6 +31,7 @@
   "devDependencies": {
     "@builder.io/qwik": "^1.9.1",
     "@builder.io/qwik-city": "^1.9.1",
+    "@monicon/core": "workspace:*",
     "@types/eslint": "8.56.10",
     "@types/node": "20.14.11",
     "@typescript-eslint/eslint-plugin": "7.16.1",
@@ -38,7 +39,7 @@
     "eslint": "8.57.0",
     "eslint-plugin-qwik": "^1.9.1",
     "prettier": "3.3.3",
-    "@monicon/vite": "*",
+    "@monicon/vite": "workspace:*",
     "typescript": "5.4.5",
     "undici": "*",
     "vite": "^6.0.2",

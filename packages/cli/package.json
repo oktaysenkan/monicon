@@ -45,15 +45,16 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@monicon/test-utils": "*",
+    "@monicon/test-utils": "workspace:*",
+    "@types/node": "^20.10.6",
     "tsup": "^8.0.1",
     "typescript": "^5.6.2",
     "prettier": "^3.5.3",
-    "@monicon/typescript-config": "*",
+    "@monicon/typescript-config": "workspace:*",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@monicon/core": "*",
+    "@monicon/core": "workspace:*",
     "cac": "^6.7.14"
   }
 }

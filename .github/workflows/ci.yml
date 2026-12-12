@@ -18,19 +18,19 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Clean
-        run: yarn clean
+        run: pnpm clean
 
       - name: Build all packages and apps
-        run: yarn build
+        run: pnpm build
 
       - name: Lint
-        run: yarn lint
+        run: pnpm lint
 
       - name: Test
-        run: yarn test
+        run: pnpm test
 
       - name: Integration tests
-        run: yarn test:integration
+        run: pnpm test:integration
 
   # The build job runs on .nvmrc's Node.js; this one on the oldest the packages support, as their
   # "engines" field says, and the newest
@@ -51,7 +51,7 @@ jobs:
           node-version: ${{ matrix.node }}
 
       - name: Test
-        run: yarn test
+        run: pnpm test
 
       - name: Integration tests
-        run: yarn test:integration
+        run: pnpm test:integration

@@ -10,13 +10,18 @@ inputs:
 runs:
   using: composite
   steps:
+    # The version comes from packageManager in package.json
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v4
+
     - name: Setup Node.js
       uses: actions/setup-node@v3
       with:
         # node-version wins when set; without it, .nvmrc decides
         node-version: ${{ inputs.node-version }}
         node-version-file: .nvmrc
+        cache: pnpm
 
     - name: Install dependencies
-      run: yarn install --frozen-lockfile
+      run: pnpm install --frozen-lockfile
       shell: bash

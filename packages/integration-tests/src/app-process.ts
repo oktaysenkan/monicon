@@ -12,7 +12,7 @@ export const repoRoot = path.resolve(
 
 /** A command line of an app's own bundler, as its `package.json` scripts run it */
 export type Command = {
-  /** A binary in `node_modules/.bin`, or the absolute path of a script */
+  /** A binary one of the app's dependencies provides, or the absolute path of a script */
   bin: string;
   args: string[];
   env?: Record<string, string>;
@@ -48,18 +48,54 @@ const appEnv = (): NodeJS.ProcessEnv => {
   };
 };
 
-/** The script a binary links to, looked up from `cwd` up */
+/** The script of a binary the app at `cwd` depends on */
 const resolveBin = (cwd: string, bin: string) => {
   if (path.isAbsolute(bin)) return bin;
 
-  for (let dir = cwd; ; dir = path.dirname(dir)) {
-    const link = path.join(dir, "node_modules/.bin", bin);
+  // Read the `bin` field of the app's own dependencies, not `node_modules/.bin`: some package
+  // managers (pnpm) put shell scripts there, which node cannot run
+  const app = readManifest(path.join(cwd, "package.json"));
+  const dependencies = Object.keys({
+    ...app.dependencies,
+    ...app.devDependencies,
+  });
 
-    if (fs.existsSync(link)) return fs.realpathSync(link);
-    if (dir === repoRoot || dir === path.dirname(dir)) break;
+  for (const name of dependencies) {
+    const manifestPath = findManifest(cwd, name);
+    if (!manifestPath) continue;
+
+    const manifest = readManifest(manifestPath);
+    const script =
+      typeof manifest.bin === "string"
+        ? name.split("/").pop() === bin
+          ? manifest.bin
+          : undefined
+        : manifest.bin?.[bin];
+
+    if (script)
+      return fs.realpathSync(path.join(path.dirname(manifestPath), script));
   }
 
   throw new Error(`No "${bin}" binary is installed for ${cwd}`);
+};
+
+type Manifest = {
+  bin?: string | Record<string, string>;
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+};
+
+const readManifest = (file: string): Manifest =>
+  JSON.parse(fs.readFileSync(file, "utf8"));
+
+/** The `package.json` of a dependency, as node resolves it from `cwd` up */
+const findManifest = (cwd: string, name: string) => {
+  for (let dir = cwd; ; dir = path.dirname(dir)) {
+    const file = path.join(dir, "node_modules", name, "package.json");
+
+    if (fs.existsSync(file)) return file;
+    if (dir === repoRoot || dir === path.dirname(dir)) return undefined;
+  }
 };
 
 /** An app's bundler, run in its own process group so that it and its children can be killed */

@@ -67,8 +67,8 @@
     "@effect/vitest": "^4.2.1",
     "@iconify/json": "^2.2.251",
     "@iconify/types": "^2.0.0",
-    "@monicon/test-utils": "*",
-    "@monicon/typescript-config": "*",
+    "@monicon/test-utils": "workspace:*",
+    "@monicon/typescript-config": "workspace:*",
     "@types/jsdom": "^21.1.7",
     "@types/lodash": "^4.17.14",
     "@types/pascalcase": "^1.0.3",
@@ -98,6 +98,7 @@
     "lodash": "^4.17.21",
     "pascalcase": "^2.0.0",
     "prettier": "^3.5.3",
+    "slugify": "^1.6.6",
     "svgson": "^5.3.1"
   }
 }

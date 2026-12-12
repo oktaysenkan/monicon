@@ -10,10 +10,11 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@babel/runtime": "^7.20.0",
     "@expo/vector-icons": "~14.0.4",
-    "@monicon/metro": "*",
-    "@monicon/webpack": "*",
-    "@monicon/core": "*",
+    "@monicon/metro": "workspace:*",
+    "@monicon/webpack": "workspace:*",
+    "@monicon/core": "workspace:*",
     "@react-navigation/bottom-tabs": "^7.3.10",
     "@react-navigation/elements": "^2.3.8",
     "@react-navigation/native": "^7.1.6",

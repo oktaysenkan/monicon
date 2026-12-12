@@ -13,6 +13,7 @@
 	},
 	"devDependencies": {
 		"@eslint/compat": "^1.2.3",
+		"@eslint/js": "^9.7.0",
 		"@sveltejs/adapter-auto": "^3.0.0",
 		"@sveltejs/kit": "^2.9.0",
 		"@sveltejs/vite-plugin-svelte": "^5.0.0",
@@ -29,6 +30,7 @@
 		"vite": "^6.0.2"
 	},
 	"dependencies": {
-		"@monicon/vite": "*"
+		"@monicon/core": "workspace:*",
+		"@monicon/vite": "workspace:*"
 	}
 }

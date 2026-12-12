@@ -17,7 +17,9 @@
     "fumadocs-typescript": "^5.0.1",
     "fumadocs-ui": "16.4.7",
     "lucide-react": "^0.562.0",
+    "mermaid": "^11.0.0",
     "next": "16.1.1",
+    "next-themes": "^0.4.6",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "string-sanitizer": "^2.0.2",
@@ -25,8 +27,8 @@
     "twoslash": "^0.3.6"
   },
   "devDependencies": {
-    "@monicon/core": "*",
-    "@monicon/vite": "*",
+    "@monicon/core": "workspace:*",
+    "@monicon/vite": "workspace:*",
     "@tailwindcss/postcss": "^4.1.18",
     "@types/mdx": "^2.0.13",
     "@types/node": "^25.0.5",
@@ -36,6 +38,7 @@
     "eslint-config-next": "16.1.1",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.18",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vite": "^6.0.2"
   }
 }

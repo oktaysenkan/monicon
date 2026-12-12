@@ -1,0 +1,21 @@
+packages:
+  - packages/*
+  - examples/*
+  - apps/*
+
+# What dependencies may do: run their build scripts, install agent skills
+permissions:
+  "@sveltejs/kit":
+    build: true
+  "@tailwindcss/oxide":
+    build: true
+  core-js:
+    build: false
+  esbuild:
+    build: true
+  fs-fixture:
+    skills: false
+  sharp:
+    build: true
+  unrs-resolver:
+    build: true

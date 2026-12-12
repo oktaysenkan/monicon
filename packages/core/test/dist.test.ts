@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-/** Checks on the published output; run them after `yarn build`. */
+/** Checks on the published output; run them after `pnpm build`. */
 
 const dist = path.resolve(__dirname, "../dist");
 

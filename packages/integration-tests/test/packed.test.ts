@@ -21,11 +21,11 @@ const packages: Record<string, string[]> = {
   metro: ["@monicon/metro"],
 };
 
-/** The version of a package the repository uses, to install the same one */
+/** The version of a package these tests use, to install the same one */
 const repoVersion = (name: string) =>
   JSON.parse(
     fs.readFileSync(
-      path.join(repoRoot, "node_modules", name, "package.json"),
+      path.join(import.meta.dirname, "../node_modules", name, "package.json"),
       "utf8",
     ),
   ).version as string;
@@ -266,7 +266,8 @@ afterAll(() => fs.rmSync(packDir, { recursive: true, force: true }));
 it.each(Object.keys(packages).map((name) => `@monicon/${name}`))(
   "%s: its types are right in every module resolution",
   (name) => {
-    const attw = path.join(repoRoot, "node_modules/.bin/attw");
+    // A dependency of this package, which not every package manager hoists to the root
+    const attw = path.join(import.meta.dirname, "../node_modules/.bin/attw");
 
     expect(() =>
       run(attw, [tarballs[name], "--format", "ascii"], repoRoot),

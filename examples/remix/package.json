@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@iconify/json": "^2.2.256",
+    "@monicon/core": "workspace:*",
     "@remix-run/dev": "^2.12.1",
     "@types/react": "^18.2.20",
     "@types/react-dom": "^18.2.7",
@@ -38,7 +39,7 @@
     "typescript": "^5.1.6",
     "vite": "^6.0.2",
     "vite-tsconfig-paths": "^4.2.1",
-    "@monicon/vite": "*"
+    "@monicon/vite": "workspace:*"
   },
   "engines": {
     "node": ">=20.0.0"

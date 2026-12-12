@@ -18,16 +18,16 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Clean
-        run: yarn clean
+        run: pnpm clean
 
       - name: Build all packages and apps
-        run: yarn build
+        run: pnpm build
 
       - name: Create Release Pull Request or Publish to npm
         uses: changesets/action@v1
         with:
-          publish: yarn release
-          version: yarn bump
+          publish: pnpm release
+          version: pnpm bump
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

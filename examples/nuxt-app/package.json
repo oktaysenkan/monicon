@@ -12,7 +12,8 @@
     "prepare": "nuxt prepare"
   },
   "dependencies": {
-    "@monicon/nuxt": "*"
+    "@monicon/core": "workspace:*",
+    "@monicon/nuxt": "workspace:*"
   },
   "devDependencies": {
     "@nuxt/devtools": "latest",
