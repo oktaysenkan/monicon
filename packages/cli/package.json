@@ -49,13 +49,13 @@
     "@monicon/test-utils": "workspace:*",
     "@monicon/typescript-config": "workspace:*",
     "@types/node": "catalog:",
+    "cac": "^7.1.1",
     "prettier": "catalog:",
     "tsup": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },
   "dependencies": {
-    "@monicon/core": "workspace:*",
-    "cac": "^6.7.14"
+    "@monicon/core": "workspace:*"
   }
 }

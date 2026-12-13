@@ -44,6 +44,9 @@ function MermaidContent({ chart }: { chart: string }) {
     fontFamily: "inherit",
     themeCSS: "margin: 1.5rem auto 0;",
     theme: resolvedTheme === "dark" ? "dark" : "default",
+    // Mermaid 12 lays out and draws diagrams anew by default: keep the look of 11
+    layout: "dagre",
+    look: "classic",
   });
 
   const { svg, bindFunctions } = use(

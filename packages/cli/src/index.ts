@@ -72,4 +72,13 @@ cli
 
 cli.version(pkg.version);
 cli.help();
-cli.parse();
+
+// cac throws from parse() on a usage error, such as an argument no command takes
+Promise.resolve()
+  .then(() => cli.parse())
+  .catch((error: unknown) => {
+    console.error(
+      `[Monicon] ${error instanceof Error ? error.message : String(error)}. Run \`monicon --help\` for usage.`,
+    );
+    process.exit(1);
+  });

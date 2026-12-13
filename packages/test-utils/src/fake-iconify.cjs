@@ -1,6 +1,13 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { getIconData, getIcons, iconToHTML, iconToSVG } = require("@iconify/utils");
+
+/**
+ * @iconify/utils is ESM-only: load it with import(), which works without require(esm), on the
+ * first request
+ * @type {Promise<typeof import("@iconify/utils")> | undefined}
+ */
+let iconifyUtils;
+const loadIconifyUtils = () => (iconifyUtils ??= import("@iconify/utils"));
 
 const iconSetsDir = path.join(path.dirname(require.resolve("@iconify/json/package.json")), "json");
 
@@ -79,7 +86,8 @@ const loadSet = (prefix) => {
 };
 
 /** The SVG of one icon at `/<prefix>/<name>.svg`, as Iconify serves it; a 404 for anything else */
-const svgResponse = (pathname) => {
+const svgResponse = async (pathname) => {
+  const { getIconData, iconToHTML, iconToSVG } = await loadIconifyUtils();
   const [, prefix, name] = /^\/([a-z0-9-]+)\/([a-z0-9-]+)\.svg$/.exec(pathname) ?? [];
   const set = prefix ? loadSet(prefix) : null;
   const icon = set ? getIconData(set, name) : null;
@@ -161,6 +169,7 @@ const fakeFetch = async (input, init) => {
     if (!set) return new Response("404", { status: 200 });
 
     const names = (url.searchParams.get("icons") ?? "").split(",");
+    const { getIcons } = await loadIconifyUtils();
 
     return json(getIcons(set, names, true));
   }

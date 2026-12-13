@@ -1,4 +1,7 @@
-import { getIconData, iconToSVG } from "@iconify/utils";
+// @iconify/utils is ESM-only, so dist bundles it like Effect and the CJS build loads without
+// require(esm). Subpath imports keep the bundle to these two functions.
+import { getIconData } from "@iconify/utils/lib/icon-set/get-icon";
+import { iconToSVG } from "@iconify/utils/lib/svg/build";
 import type { IconifyJSON } from "@iconify/types";
 import type { Icon } from "../icon";
 import { createSvg } from "../svg/svg-icon";

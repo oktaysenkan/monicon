@@ -17,7 +17,7 @@
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
-    "eslint": "^10.17.0",
+    "eslint": "catalog:",
     "eslint-config-prettier": "catalog:",
     "nuxt": "^4.7.1",
     "vue": "catalog:",

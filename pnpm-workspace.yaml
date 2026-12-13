@@ -6,16 +6,16 @@ packages:
 # Versions shared by the workspace's packages: they depend on them with `catalog:`
 catalog:
   "@builder.io/qwik": "^1.20.5"
-  "@eslint/js": "^9.39.5"
+  "@eslint/js": "^10.0.1"
   "@iconify/json": "^2.2.568"
-  "@iconify/utils": "^2.3.0"
+  "@iconify/utils": "^3.1.8"
   "@nuxt/kit": "^4.7.1"
   "@nuxt/schema": "^4.7.1"
   "@rspack/core": "^2.3.7"
   "@types/node": "^22.20.8"
   "@types/semver": "^7.8.0"
   esbuild: "^0.28.2"
-  eslint: "^9.39.5"
+  eslint: "^10.17.0"
   eslint-config-prettier: "^10.2.0"
   globals: "^17.15.0"
   jsdom: "^26.1.0"
@@ -48,6 +48,9 @@ catalogs:
 
 # One @types/node for the whole tree: dependencies asking for "*" would otherwise get the latest,
 # and vite's types would then exist twice
+minimumReleaseAgeExclude:
+  - lucide-react@1.91.0
+
 overrides:
   "@types/node": "catalog:"
 

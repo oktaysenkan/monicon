@@ -22,7 +22,7 @@
     "@types/react": "catalog:react19",
     "@types/react-dom": "catalog:react19",
     "babel-plugin-react-native-web": "^0.21.4",
-    "eslint": "catalog:",
+    "eslint": "^9.39.5",
     "eslint-config-next": "16.5.1",
     "typescript": "catalog:"
   }

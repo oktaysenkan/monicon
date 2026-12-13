@@ -192,3 +192,17 @@ describe("monicon add", () => {
     );
   });
 });
+
+describe("monicon", () => {
+  it("exits with code 1 for an argument no command takes, with no stack trace", async () => {
+    const project = await createProject();
+
+    const { code, stderr } = await run(project.path, ["generate", "mdi:home"]);
+
+    expect(code).toBe(1);
+    expect(stderr).toContain(
+      "[Monicon] Unused args: `mdi:home`. Run `monicon --help` for usage.",
+    );
+    expect(stderr).not.toContain("    at ");
+  });
+});
