@@ -173,7 +173,7 @@ ${included.map(([imports]) => imports).join("\n")}
 
 const plugins: MoniconPluginFunction[] = [svg({ outputPath: "icons" }), react({ outputPath: "components" })];
 // What Metro's or Expo's getDefaultConfig() gives
-declare const metroConfig: import("metro-config").IntermediateConfigT;
+declare const metroConfig: import("metro-config").MetroConfig;
 const config: MoniconConfig = {
   icons: ["mdi:home"],
   plugins,
@@ -231,13 +231,17 @@ const installedCopy = (name: string, from: string) =>
  * Type errors in the use of the API and in the packages' own types. Not in the types of the tools
  * they build on, such as @nuxt/schema's, which need the rest of that tool installed.
  */
+/** The type errors of the fixture and of Monicon's packages, not of the other packages installed */
 const typeErrors = (output: string) =>
   output
     .split("\n")
     .filter((line) => / error TS\d+:/.test(line))
-    .filter(
-      (line) => !line.includes("node_modules/") || line.includes("@monicon"),
-    );
+    .filter((line) => {
+      // Where the error is: its message may name a path in node_modules too
+      const file = line.slice(0, line.indexOf("("));
+
+      return !file.includes("node_modules/") || file.includes("@monicon");
+    });
 
 /** The packages as npm publishes them, packed once into `packDir` */
 let packDir: string;
@@ -397,6 +401,25 @@ describe.each(["npm", "pnpm"] as const)(
         ),
       ).not.toThrow();
     });
+
+    // The CommonJS builds bundle the ES-module-only dependencies, so they load without require(esm)
+    // too. Not @monicon/nuxt: @nuxt/kit is ES-module-only, like Nuxt, which imports its modules
+    it.each(entries.filter((entry) => entry !== "@monicon/nuxt"))(
+      "%s loads with require(), without require(esm)",
+      (entry) => {
+        expect(() =>
+          run(
+            process.execPath,
+            [
+              "--no-experimental-require-module",
+              "-e",
+              `require(${JSON.stringify(entry)})`,
+            ],
+            project.dir,
+          ),
+        ).not.toThrow();
+      },
+    );
 
     it.each(entries)("%s loads with import()", (entry) => {
       const script = `await import(${JSON.stringify(entry)})`;
