@@ -2,21 +2,24 @@ import { Eta } from "eta";
 import * as prettier from "prettier";
 import { MoniconPlugin } from "../types";
 import template from "./template";
-import { generic, GenericPluginOptions } from "../generic";
-import { ComponentNameOptions, getComponentName } from "../../utils/name";
-import { escapeJsxText } from "../../utils/markup";
-import { injectProps } from "../../utils/props";
+import { createPlugin, CreatePluginOptions } from "../create-plugin";
+import {
+  ComponentNameOptions,
+  getComponentName,
+} from "../helpers/component-name";
+import { escapeJsxText } from "../helpers/markup";
+import { injectProps } from "../helpers/props";
 
-export type QwikPluginOptionsInternal = ComponentNameOptions
+type QwikPluginOptionsInternal = ComponentNameOptions;
 
-export type QwikPluginOptions = GenericPluginOptions<QwikPluginOptionsInternal>;
+export type QwikPluginOptions = CreatePluginOptions<QwikPluginOptionsInternal>;
 
 /**
  * Qwik plugin to generate icon files
  * @param options - The options for the plugin
  */
-export const qwik: MoniconPlugin<QwikPluginOptions> =
-  (_options) => generic({
+export const qwik: MoniconPlugin<QwikPluginOptions> = (_options) =>
+  createPlugin({
     name: "monicon-qwik-plugin",
     extension: "tsx",
     content: async (icon) => {

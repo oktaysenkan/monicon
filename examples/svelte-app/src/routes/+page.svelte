@@ -1,10 +1,10 @@
 <script>
-	import BadgeCheckIcon from '$lib/components/icons/feather/activity.svelte';
-	import CloudDownloadIcon from '$lib/components/icons/lucide/cloud-download.svelte';
-	import AccountIcon from '$lib/components/icons/mdi/account.svelte';
-	import HomeIcon from '$lib/components/icons/mdi/home.svelte';
-	import AtomIcon from '$lib/components/icons/logos/atom-icon.svelte';
-	import ApacheLogo from '$lib/components/icons/logos/apache.svelte';
+	import BadgeCheckIcon from '#lib/components/icons/feather/activity.svelte';
+	import CloudDownloadIcon from '#lib/components/icons/lucide/cloud-download.svelte';
+	import AccountIcon from '#lib/components/icons/mdi/account.svelte';
+	import HomeIcon from '#lib/components/icons/mdi/home.svelte';
+	import AtomIcon from '#lib/components/icons/logos/atom-icon.svelte';
+	import ApacheLogo from '#lib/components/icons/logos/apache.svelte';
 </script>
 
 <main>

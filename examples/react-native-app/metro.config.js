@@ -3,7 +3,7 @@ const { getDefaultConfig } = require("expo/metro-config");
 const { withMonicon } = require("@monicon/metro");
 const path = require("path");
 
-// Find the workspace root, this can be replaced with `find-yarn-workspace-root`
+// The pnpm workspace root
 const workspaceRoot = path.resolve(__dirname, "../..");
 const projectRoot = __dirname;
 
@@ -18,7 +18,5 @@ configWithMonicon.resolver.nodeModulesPaths = [
   path.resolve(projectRoot, "node_modules"),
   path.resolve(workspaceRoot, "node_modules"),
 ];
-// 3. Force Metro to resolve (sub)dependencies only from the `nodeModulesPaths`
-configWithMonicon.resolver.disableHierarchicalLookup = true;
 
 module.exports = configWithMonicon;

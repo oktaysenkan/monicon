@@ -1,6 +1,9 @@
 {
   "name": "@monicon/esbuild",
   "version": "2.1.1",
+  "engines": {
+    "node": ">=22.19"
+  },
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -9,9 +12,16 @@
   ],
   "exports": {
     ".": {
-      "import": "./dist/index.mjs",
-      "require": "./dist/index.js"
-    }
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    },
+    "./package.json": "./package.json"
   },
   "publishConfig": {
     "access": "public"
@@ -20,22 +30,24 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "clean": "rm -rf dist",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
     "esbuild": ">=0.17.0"
   },
   "devDependencies": {
-    "@monicon/test-utils": "*",
-    "@monicon/typescript-config": "*",
-    "better-result": "^3.0.1",
-    "esbuild": "^0.21.4",
-    "semver": "^7.6.3",
-    "tsup": "^8.0.1",
-    "typescript": "^5.3.3",
-    "vitest": "^2.1.8"
+    "@monicon/test-utils": "workspace:*",
+    "@monicon/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/semver": "catalog:",
+    "esbuild": "catalog:",
+    "semver": "catalog:",
+    "tsup": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "dependencies": {
-    "@monicon/core": "*"
+    "@monicon/core": "workspace:*"
   }
 }

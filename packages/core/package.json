@@ -1,6 +1,9 @@
 {
   "name": "@monicon/core",
   "version": "2.1.1",
+  "engines": {
+    "node": ">=22.19"
+  },
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -9,16 +12,36 @@
   ],
   "exports": {
     ".": {
-      "require": "./dist/index.cjs",
-      "import": "./dist/index.mjs",
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.mjs"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.cjs"
+      }
     },
-    "./*": {
-      "require": "./dist/*/index.cjs",
-      "import": "./dist/*/index.mjs",
-      "types": "./dist/*/index.d.ts"
-    }
+    "./plugins": {
+      "import": {
+        "types": "./dist/plugins/index.d.mts",
+        "default": "./dist/plugins/index.mjs"
+      },
+      "require": {
+        "types": "./dist/plugins/index.d.ts",
+        "default": "./dist/plugins/index.cjs"
+      }
+    },
+    "./loaders": {
+      "import": {
+        "types": "./dist/loaders/index.d.mts",
+        "default": "./dist/loaders/index.mjs"
+      },
+      "require": {
+        "types": "./dist/loaders/index.d.ts",
+        "default": "./dist/loaders/index.cjs"
+      }
+    },
+    "./package.json": "./package.json"
   },
   "typesVersions": {
     "*": {
@@ -35,41 +58,49 @@
     "build": "tsup",
     "dev": "tsup --watch",
     "clean": "rm -rf dist",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@builder.io/qwik": "^1.9.1",
-    "@iconify/json": "^2.2.251",
+    "@builder.io/qwik": "catalog:",
+    "@effect/platform-node": "4.2.1",
+    "@effect/vitest": "^4.2.1",
+    "@iconify/json": "catalog:",
     "@iconify/types": "^2.0.0",
-    "@monicon/test-utils": "*",
-    "@monicon/typescript-config": "*",
+    "@iconify/utils": "catalog:",
+    "@monicon/test-utils": "workspace:*",
+    "@monicon/typescript-config": "workspace:*",
     "@types/jsdom": "^21.1.7",
-    "@types/lodash": "^4.17.14",
+    "@types/lodash": "^4.17.28",
+    "@types/node": "catalog:",
     "@types/pascalcase": "^1.0.3",
-    "@types/react": "^19.2.8",
-    "better-result": "^3.0.1",
-    "memfs": "^4.6.0",
-    "svelte": "^5.0.0",
-    "tsup": "^8.0.1",
-    "typescript": "^5.3.3",
-    "vitest": "^2.1.8",
-    "vue": "^3.5.10"
+    "@types/react": "catalog:react19",
+    "chokidar": "^6.0.1",
+    "effect": "4.2.1",
+    "eslint": "catalog:",
+    "eslint-plugin-boundaries": "^7.4.5",
+    "memfs": "^4.80.1",
+    "svelte": "catalog:",
+    "tsup": "catalog:",
+    "typescript": "catalog:",
+    "typescript-eslint": "catalog:",
+    "vitest": "catalog:",
+    "vue": "catalog:"
   },
   "dependencies": {
-    "@iconify/utils": "^2.1.33",
-    "change-case-all": "^2.1.0",
-    "chokidar": "^4.0.3",
-    "cosmiconfig": "^9.0.0",
+    "change-case-all": "^2.2.0",
+    "cosmiconfig": "^10.0.1",
     "deepmerge": "^4.3.1",
-    "eta": "^3.5.0",
-    "glob": "^11.0.2",
-    "html-to-jsx-transform": "^1.2.0",
-    "jiti": "^2.6.1",
-    "jsdom": "^26.0.0",
-    "lodash": "^4.17.21",
+    "eta": "^4.6.1",
+    "glob": "^15.0.3",
+    "html-to-jsx-transform": "^1.2.1",
+    "jiti": "^2.7.0",
+    "jsdom": "catalog:",
+    "lodash": "^4.18.1",
     "pascalcase": "^2.0.0",
-    "prettier": "^3.5.3",
-    "radashi": "^12.7.1",
+    "prettier": "catalog:",
+    "slugify": "^1.6.9",
     "svgson": "^5.3.1"
   }
 }

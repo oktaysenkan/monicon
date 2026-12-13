@@ -1,27 +1,21 @@
-import type { IntermediateConfigT } from "metro-config";
 import { bootstrap, MoniconConfig } from "@monicon/core";
-import { Result } from "better-result";
 
 const isDevelopmentMode = () => process.env.NODE_ENV === "development";
 
-export const withMonicon = (
-  metroConfig: IntermediateConfigT,
-  config?: MoniconConfig
-): IntermediateConfigT => {
-  const generate = async () => {
-    const result = await Result.tryPromise(() =>
-      bootstrap({
-        ...(isDevelopmentMode() ? { watch: true } : {}),
-        ...config,
-      })
-    );
-
-    if (result.isErr()) {
-      console.error("[Monicon] Failed to generate icons.", result.error.cause);
-    }
-  };
-
-  void generate();
+/**
+ * Starts generating the icons and returns the Metro config unchanged. Generic over the config, so
+ * the config type of any Metro version passes through.
+ */
+export const withMonicon = <Config extends object>(
+  metroConfig: Config,
+  config?: MoniconConfig,
+): Config => {
+  bootstrap({
+    ...(isDevelopmentMode() ? { watch: true } : {}),
+    ...config,
+  }).catch((error: unknown) => {
+    console.error("[Monicon] Failed to generate icons.", error);
+  });
 
   return metroConfig;
 };

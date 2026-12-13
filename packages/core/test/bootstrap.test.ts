@@ -1,18 +1,35 @@
+import { inspect } from "node:util";
+import { runInNewContext } from "node:vm";
 import { vol } from "memfs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { captureConsole, useFakeIconify } from "@monicon/test-utils";
-import { bootstrap } from "../src";
-import { generic, svg } from "../src/plugins";
+import { bootstrap, isMoniconError } from "../src";
+import { createPlugin, svg } from "../src/plugins";
 
 vi.mock("fs");
 vi.mock("fs/promises");
 
-vi.mock("../src/utils/config-loader", () => ({
-  loadConfigFile: async () => ({ config: undefined }),
-  watchConfigFile: vi.fn(),
-}));
+// No config file: only the options passed to bootstrap()
+vi.mock(
+  "../src/infrastructure/config-file/cosmiconfig-config-file",
+  async () => {
+    const { Effect, Layer } = await import("effect");
+    const { ConfigFile } = await import("../src/application/ports/config-file");
 
-const writtenFiles = () => Object.keys(vol.toJSON(process.cwd(), undefined, true)).sort();
+    return {
+      layer: Layer.succeed(
+        ConfigFile,
+        ConfigFile.of({
+          find: Effect.succeed(null),
+          load: () => Effect.die("unused"),
+        }),
+      ),
+    };
+  },
+);
+
+const writtenFiles = () =>
+  Object.keys(vol.toJSON(process.cwd(), undefined, true)).sort();
 
 describe("bootstrap", () => {
   useFakeIconify();
@@ -29,7 +46,10 @@ describe("bootstrap", () => {
       plugins: [svg({ outputPath: "icons" })],
     });
 
-    expect(writtenFiles()).toEqual(["icons/lucide/heart.svg", "icons/mdi/home.svg"]);
+    expect(writtenFiles()).toEqual([
+      "icons/lucide/heart.svg",
+      "icons/mdi/home.svg",
+    ]);
   });
 
   it("runs every plugin instance, including ones with the same name", async () => {
@@ -40,8 +60,8 @@ describe("bootstrap", () => {
       plugins: [
         svg({ outputPath: "a" }),
         svg({ outputPath: "b" }),
-        generic({ outputPath: "c", content: "x" }),
-        generic({ outputPath: "d", content: "y" }),
+        createPlugin({ outputPath: "c", content: "x" }),
+        createPlugin({ outputPath: "d", content: "y" }),
       ],
     });
 
@@ -51,5 +71,53 @@ describe("bootstrap", () => {
       "c/mdi/home.svg",
       "d/mdi/home.svg",
     ]);
+  });
+
+  it("rejects with InvalidIconNameError for an icon name without a prefix", async () => {
+    captureConsole();
+
+    const error = await bootstrap({
+      icons: ["mdi:home", "home"],
+      plugins: [svg({ outputPath: "icons" })],
+    }).catch((error: unknown) => error);
+
+    expect(isMoniconError(error)).toBe(true);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).toMatchObject({
+      name: "InvalidIconNameError",
+      _tag: "InvalidIconNameError",
+      input: "home",
+      message: 'Invalid icon format: home. Expected format: "prefix:name"',
+    });
+    expect(inspect(error)).toContain(
+      'InvalidIconNameError: Invalid icon format: home. Expected format: "prefix:name"',
+    );
+    expect(writtenFiles()).toEqual([]);
+  });
+});
+
+describe("isMoniconError", () => {
+  it("is false for errors that Monicon didn't produce", () => {
+    const named = new Error("boom");
+    named.name = "InvalidIconNameError";
+
+    expect(isMoniconError(new Error("boom"))).toBe(false);
+    expect(isMoniconError(named)).toBe(false);
+    expect(
+      isMoniconError({
+        name: "InvalidIconNameError",
+        _tag: "InvalidIconNameError",
+      }),
+    ).toBe(false);
+    expect(isMoniconError(undefined)).toBe(false);
+  });
+
+  it("recognises a Monicon error created in another realm", () => {
+    const error = runInNewContext(
+      'Object.assign(new Error("x"), { name: "InvalidIconNameError", _tag: "InvalidIconNameError" })',
+    );
+
+    expect(error instanceof Error).toBe(false);
+    expect(isMoniconError(error)).toBe(true);
   });
 });

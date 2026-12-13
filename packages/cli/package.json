@@ -1,6 +1,9 @@
 {
   "name": "@monicon/cli",
   "version": "2.1.1",
+  "engines": {
+    "node": ">=22.19"
+  },
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
@@ -12,16 +15,16 @@
   },
   "exports": {
     ".": {
-      "require": "./dist/index.cjs",
-      "import": "./dist/index.mjs",
-      "types": "./dist/index.d.ts",
-      "default": "./dist/index.mjs"
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.cjs"
+      }
     },
-    "./*": {
-      "require": "./dist/*/index.cjs",
-      "import": "./dist/*/index.mjs",
-      "types": "./dist/*/index.d.ts"
-    }
+    "./package.json": "./package.json"
   },
   "typesVersions": {
     "*": {
@@ -39,18 +42,20 @@
     "start": "tsx src/index.ts",
     "dev": "tsup --watch",
     "clean": "rm -rf dist",
-    "test": "vitest run"
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@monicon/test-utils": "*",
-    "tsup": "^8.0.1",
-    "typescript": "^5.3.3",
-    "prettier": "^3.5.3",
-    "@monicon/typescript-config": "*",
-    "vitest": "^2.1.8"
+    "@monicon/test-utils": "workspace:*",
+    "@monicon/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "cac": "^7.1.1",
+    "prettier": "catalog:",
+    "tsup": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "dependencies": {
-    "@monicon/core": "*",
-    "cac": "^6.7.14"
+    "@monicon/core": "workspace:*"
   }
 }

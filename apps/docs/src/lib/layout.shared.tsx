@@ -1,5 +1,4 @@
 import type { BaseLayoutProps } from "fumadocs-ui/layouts/shared";
-import { BookIcon } from "lucide-react";
 
 export function baseOptions(): BaseLayoutProps {
   return {
@@ -19,16 +18,6 @@ export function baseOptions(): BaseLayoutProps {
         </svg>
       ),
     },
-    links: [
-      {
-        icon: <BookIcon />,
-        text: "v1 Documentation",
-        url: "https://v1.monicon.dev",
-        external: true,
-        on: "menu",
-        description: "Documentation for Monicon v1",
-      },
-    ],
     githubUrl: "https://github.com/oktaysenkan/monicon",
   };
 }

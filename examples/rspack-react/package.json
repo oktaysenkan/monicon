@@ -9,17 +9,19 @@
     "build": "cross-env NODE_ENV=production rspack build"
   },
   "dependencies": {
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react": "catalog:react19",
+    "react-dom": "catalog:react19"
   },
   "devDependencies": {
-    "@rspack/plugin-react-refresh": "1.0.0",
-    "@rspack/cli": "^1.0.8",
-    "@rspack/core": "^1.0.8",
-    "@types/react": "^18.2.48",
-    "@types/react-dom": "^18.2.18",
-    "cross-env": "^7.0.3",
-    "react-refresh": "^0.14.0",
-    "@monicon/rspack": "*"
+    "@monicon/core": "workspace:*",
+    "@monicon/rspack": "workspace:*",
+    "@rspack/cli": "^2.3.7",
+    "@rspack/core": "catalog:",
+    "@rspack/dev-server": "^2.2.3",
+    "@rspack/plugin-react-refresh": "2.0.4",
+    "@types/react": "catalog:react19",
+    "@types/react-dom": "catalog:react19",
+    "cross-env": "^10.1.0",
+    "react-refresh": "^0.19.0"
   }
 }

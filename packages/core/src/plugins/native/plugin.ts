@@ -2,22 +2,28 @@ import { Eta } from "eta";
 import * as prettier from "prettier";
 import { MoniconPlugin } from "../types";
 import templates from "./templates";
-import { generic, GenericPluginOptions } from "../generic";
-import { ComponentNameOptions, getComponentName } from "../../utils/name";
-import { escapeTemplateLiteral } from "../../utils/markup";
+import { createPlugin, CreatePluginOptions } from "../create-plugin";
+import {
+  ComponentNameOptions,
+  getComponentName,
+} from "../helpers/component-name";
+import { escapeTemplateLiteral } from "../helpers/markup";
 
-export type ReactNativePluginOptionsInternal = ComponentNameOptions & {
+type ReactNativePluginOptionsInternal = ComponentNameOptions & {
   format?: "jsx" | "tsx";
-}
+};
 
-export type ReactNativePluginOptions = GenericPluginOptions<ReactNativePluginOptionsInternal>;
+export type ReactNativePluginOptions =
+  CreatePluginOptions<ReactNativePluginOptionsInternal>;
 
 /**
  * React Native plugin to generate icon files
  * @param options - The options for the plugin
  */
-export const reactNative: MoniconPlugin<ReactNativePluginOptions> =
-  (_options) => generic({
+export const reactNative: MoniconPlugin<ReactNativePluginOptions> = (
+  _options,
+) =>
+  createPlugin({
     name: "monicon-react-native-plugin",
     extension: _options?.format ?? "tsx",
     content: async (icon) => {

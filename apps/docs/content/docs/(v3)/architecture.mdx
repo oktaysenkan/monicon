@@ -1,0 +1,360 @@
+---
+title: Architecture
+description: Understand Monicon's architecture, package structure, and how components work together
+---
+
+This guide explains Monicon's architecture, including package dependencies, the icon generation flow, and how different components work together.
+
+## Overview
+
+Monicon is built as a monorepo with multiple packages that work together to provide a flexible, framework-agnostic icon management system. The architecture is designed to be modular, extensible, and easy to integrate with different build tools and frameworks.
+
+## Package Structure
+
+<Mermaid chart={`
+graph TD
+A[@monicon/core] --> B[@monicon/cli]
+A --> C[@monicon/vite]
+A --> D[@monicon/webpack]
+A --> E[@monicon/rollup]
+A --> F[@monicon/esbuild]
+A --> G[@monicon/rspack]
+A --> H[@monicon/metro]
+A --> I[@monicon/nuxt]
+
+style A fill:#059669,stroke:#047857,color:#fff
+style B fill:#2563eb,stroke:#1d4ed8,color:#fff
+style C fill:#d97706,stroke:#b45309,color:#fff
+style D fill:#d97706,stroke:#b45309,color:#fff
+style E fill:#d97706,stroke:#b45309,color:#fff
+style F fill:#d97706,stroke:#b45309,color:#fff
+style G fill:#d97706,stroke:#b45309,color:#fff
+style H fill:#d97706,stroke:#b45309,color:#fff
+style I fill:#d97706,stroke:#b45309,color:#fff
+`}/>
+
+### Core Packages
+
+#### @monicon/core (Core Engine)
+
+The heart of Monicon, containing all the core functionality:
+
+- **Bootstrap Function**: Entry point for icon generation
+- **Loaders**: Fetch icons from different sources (remote, local, JSON)
+- **Plugins**: Transform icons into framework-specific components
+- **Utilities**: Config loading, file system operations, icon processing
+
+#### @monicon/cli (Command Line Interface)
+
+Command-line tool on top of `@monicon/core`: `generate` runs the config file outside of a build, `add` writes icons without a config file, and `search` finds icon names on Iconify.
+
+### Bundler Integration Packages
+
+All bundler packages depend on `@monicon/core` and provide seamless integration:
+
+- **@monicon/vite** - Vite plugin
+- **@monicon/webpack** - Webpack plugin
+- **@monicon/rollup** - Rollup plugin
+- **@monicon/esbuild** - esbuild plugin
+- **@monicon/rspack** - Rspack plugin
+- **@monicon/metro** - Metro bundler plugin (React Native)
+- **@monicon/nuxt** - Nuxt module
+
+## Core Architecture
+
+The `@monicon/core` package has three public entry points:
+
+- `@monicon/core`: the **engine**, with `bootstrap()`, `createIntegration()`, the configuration types and the error contract
+- `@monicon/core/plugins`: the built-in plugins and the plugin types
+- `@monicon/core/loaders`: the built-in loaders and the loader types
+
+The engine is organized in four layers. Each layer only depends on the layers inside it, and a lint rule keeps it that way.
+
+<Mermaid
+  chart={`
+graph TD
+    S[Service] --> I[Infrastructure]
+    S --> A[Application]
+    I --> A
+    A --> D[Domain]
+    I --> D
+    S --> D
+
+    P[Plugins] -. types .-> A
+    L[Loaders] -. types .-> A
+
+    style S fill:#059669,stroke:#047857,color:#fff
+    style A fill:#2563eb,stroke:#1d4ed8,color:#fff
+    style I fill:#d97706,stroke:#b45309,color:#fff
+    style D fill:#7c3aed,stroke:#6d28d9,color:#fff
+`}
+/>
+
+### Layers
+
+#### Domain
+
+Pure logic without I/O: parsing icon names, building icons from Iconify icon sets (aliases, rotations, flips), turning SVG documents into icons, validating the configuration, and the errors and **issues** (skipped icons such as an unknown icon or collection) the engine produces.
+
+#### Application
+
+The **use cases** of a generation: collecting icons from Iconify and loaders, running the plugins and writing their files, generating, and reacting to config changes in watch mode. Use cases are Effects that require their dependencies, the **ports**, as Effect services: icon sets, the loader `fetch`, the config file and its watcher, and Effect's own `FileSystem`. They log with Effect's logger. The plugin and loader contracts live here too.
+
+#### Infrastructure
+
+The adapters behind the ports, each a `Layer`: the Iconify client on Effect's `HttpClient`, with its retries and timeouts, the loader `fetch`, the config file loader (cosmiconfig and jiti) and watcher (chokidar), and the logger that sends Effect's log messages to the configured `logger`. Node's file system comes from `@effect/platform-node`.
+
+#### Service
+
+The `Monicon` service and `MoniconLive`, the layer that provides it with every adapter. `bootstrap()` runs it on one runtime for the process, in a scope that `stop()` closes, and with `createIntegration()`, `searchIcons()` and `isMoniconError()` it forms the Promise API. `Monicon` serializes generations, so that two generations in one process never write the same files at once.
+
+### Plugins and Loaders
+
+Built-in plugins and loaders are separate entry points that only depend on the engine's types. They are plain Promise-based functions, so a custom plugin or loader is written the same way as a built-in one. Every plugin hook and loader receives Monicon's `logger`; loaders also receive a `fetch` with Monicon's retries and timeout.
+
+- **Plugins**: `createPlugin` and the framework plugins built with it (React, Vue, Svelte, Qwik, React Native, SVG), plus the Clean and Debugger plugins
+- **Loaders**: remote, local and JSON collections
+
+### A Generation
+
+1. Resolve and validate the configuration
+2. Collect icons from Iconify by name, from full Iconify collections and from loaders, in parallel. Skipped icons are logged as warnings
+3. Run the plugin hooks: `onPluginsLoad`, then `beforeGenerate`, `generate` and `afterGenerate` per plugin
+4. `beforeWriteFiles`, write the files, `afterWriteFiles`
+
+In watch mode, a config change cancels a running generation that hasn't reached step 4: its requests are aborted, started hooks and loaders are awaited, and no file is written. From step 4 on, the generation finishes before the next one starts.
+
+## Plugin System
+
+Plugins are the core of Monicon's extensibility. Here's how the plugin system works:
+
+<Mermaid
+  chart={`
+flowchart LR
+    A[Icon Data] --> B[onPluginsLoad Hook]
+    B --> C[beforeGenerate Hook]
+    
+    C --> D[Plugin 1]
+    C --> E[Plugin 2]
+    C --> F[Plugin N]
+    
+    D --> D1[generate]
+    E --> E1[generate]
+    F --> F1[generate]
+    
+    D1 --> G[Collect All Files]
+    E1 --> G
+    F1 --> G
+    
+    G --> H[afterGenerate Hook]
+    H --> I[beforeWriteFiles Hook]
+    I --> J[Write to Disk]
+    J --> K[afterWriteFiles Hook]
+    
+    style A fill:#059669,stroke:#047857,color:#fff
+    style G fill:#2563eb,stroke:#1d4ed8,color:#fff
+    style J fill:#d97706,stroke:#b45309,color:#fff
+`}
+/>
+
+### Plugin Lifecycle
+
+Each plugin can implement the following hooks:
+
+1. **onPluginsLoad**: Called when plugins are loaded (optional)
+2. **beforeGenerate**: Called before the generation process starts (optional)
+3. **generate**: The main generation function that creates output files (required)
+4. **afterGenerate**: Called after the generation process completes (optional)
+5. **beforeWriteFiles**: Called before files are written to disk (optional)
+6. **afterWriteFiles**: Called after files are written to disk (optional)
+
+### Creating Custom Plugins
+
+Plugins are functions that return a configuration object; see the [Plugin API](/docs/plugins/plugin-api) for every hook and context, and [`createPlugin`](/docs/plugins/create-plugin) for plugins that write one file per icon:
+
+```ts twoslash
+import { MoniconPlugin, MoniconPluginFile } from "@monicon/core/plugins";
+
+export const txtPlugin: MoniconPlugin<void> = (options) => (payload) => {
+  return {
+    name: "monicon-txt-plugin",
+    generate: () => {
+      const files: MoniconPluginFile[] = [];
+
+      for (const icon of payload.icons) {
+        files.push({
+          path: `output/${icon.name}.txt`,
+          content: icon.svg,
+        });
+      }
+
+      return files;
+    },
+  };
+};
+```
+
+### Plugin Foundation
+
+Most framework plugins (React, Vue, Svelte, Qwik, React Native, and SVG) are built with **`createPlugin`**. It provides a reusable foundation for file generation with flexible options:
+
+- **outputPath**: Function or string to determine where files are generated
+- **fileName**: Function or string to determine file names
+- **extension**: Function or string to determine file extensions
+- **content**: Function or string to generate file content
+
+This architecture allows framework plugins to focus on their specific transformations (e.g., converting SVG to React JSX) while delegating file management to `createPlugin`.
+
+```ts twoslash
+import {
+  createPlugin,
+  CreatePluginOptions,
+  MoniconPlugin,
+} from "@monicon/core/plugins";
+
+type CustomPluginOptions = CreatePluginOptions<CustomPluginInternalOptions>;
+
+type CustomPluginInternalOptions = {
+  foo?: string;
+};
+
+export const customPlugin: MoniconPlugin<CustomPluginOptions> = (options) =>
+  createPlugin({
+    name: "my-custom-plugin",
+    extension: "custom",
+    content: (icon) => `/* Custom content for ${icon.name} */`,
+    ...options,
+  });
+```
+
+## Bundler Integration Flow
+
+Bundler packages integrate Monicon into the build process:
+
+<Mermaid
+  chart={`
+flowchart TD
+    A[Build Process Start] --> B[Bundler Plugin Initialized]
+    B --> C[Load Monicon Config]
+    C --> D[Watch Config File]
+    
+    D --> E{Config File Changed?}
+    E -->|Yes| F[Trigger Icon Generation]
+    
+    F --> G[Bootstrap Process]
+    G --> H[Generate Icon Components]
+    H --> I[Files Written]
+    
+    style A fill:#059669,stroke:#047857,color:#fff
+    style G fill:#2563eb,stroke:#1d4ed8,color:#fff
+`}
+/>
+
+### How Bundler Plugins Work
+
+1. **Initialize**: Plugin is loaded by the bundler during startup
+2. **Start**: Start Monicon once through `createIntegration()`, which loads `monicon.config.ts` and generates the icons
+3. **Watch**: Watch the config file for changes
+4. **Generate**: When changes are detected, generate the icons again
+5. **Stop**: Close the watcher when the bundler shuts down
+
+## Data Flow Example
+
+Let's trace a complete example of generating a React icon component:
+
+<Mermaid
+  chart={`
+sequenceDiagram
+    participant User
+    participant CLI
+    participant Bootstrap
+    participant Iconify
+    participant Domain
+    participant ReactPlugin
+    participant FileSystem
+    
+    User->>CLI: npx @monicon/cli generate
+    CLI->>Bootstrap: bootstrap(config)
+    Bootstrap->>Iconify: Fetch the icon set of "mdi" with "home"
+    Iconify-->>Bootstrap: Icon set
+    
+    Bootstrap->>Domain: Build the icons
+    Domain->>Domain: Resolve aliases and transformations
+    Domain->>Domain: Create the SVG
+    Domain-->>Bootstrap: Icons
+    
+    Bootstrap->>ReactPlugin: generate(icons)
+    ReactPlugin->>ReactPlugin: Transform to JSX
+    ReactPlugin->>ReactPlugin: Apply template
+    ReactPlugin-->>Bootstrap: File objects
+    
+    Bootstrap->>FileSystem: Write files
+    FileSystem->>FileSystem: Create directories
+    FileSystem->>FileSystem: Write components
+    FileSystem-->>Bootstrap: Success
+    
+    Bootstrap-->>CLI: Complete
+    CLI-->>User: Icons generated!
+`}
+/>
+
+## Key Design Principles
+
+### 1. Framework Agnostic
+
+The core is framework-agnostic. Framework-specific logic is isolated in plugins, making it easy to support new frameworks.
+
+### 2. Build Tool Independent
+
+Bundler integration packages are separate, allowing users to choose their preferred build tool or use the CLI.
+
+### 3. Extensible
+
+The plugin system allows users to create custom transformations and integrations.
+
+### 4. Type Safe
+
+Full TypeScript support with exported types for configuration, plugins, loaders and errors.
+
+### 5. Named Errors
+
+Every error that stops a generation has a stable name and fields; see [Errors](/docs/errors).
+
+## Examples
+
+### Using Core Directly
+
+```ts twoslash
+import { bootstrap } from "@monicon/core";
+import { react } from "@monicon/core/plugins";
+
+await bootstrap({
+  icons: ["mdi:home"],
+  plugins: [react({ outputPath: "src/components/icons" })],
+});
+```
+
+### Using with Vite
+
+```ts twoslash
+import { defineConfig } from "vite";
+import monicon from "@monicon/vite";
+import { react } from "@monicon/core/plugins";
+
+export default defineConfig({
+  plugins: [
+    monicon({
+      icons: ["mdi:home"],
+      plugins: [react({ outputPath: "src/components/icons" })],
+    }),
+  ],
+});
+```
+
+### Using CLI
+
+```bash
+npx @monicon/cli generate --watch
+npx @monicon/cli search user --prefix mdi
+npx @monicon/cli add mdi:user
+```

@@ -1,11 +1,11 @@
 import * as prettier from "prettier";
 import { MoniconPlugin } from "../types";
-import { generic, GenericPluginOptions } from "../generic";
-import { ComponentNameOptions } from "../../utils/name";
-import { escapeSvelteText } from "../../utils/markup";
-import { injectProps } from "../../utils/props";
+import { createPlugin, CreatePluginOptions } from "../create-plugin";
+import { ComponentNameOptions } from "../helpers/component-name";
+import { escapeSvelteText } from "../helpers/markup";
+import { injectProps } from "../helpers/props";
 
-export type SveltePluginOptionsInternal = ComponentNameOptions & {
+type SveltePluginOptionsInternal = ComponentNameOptions & {
   /**
    * Generate Svelte 5 runes-mode components (`$props()`) instead of using
    * `$$restProps`. Required when `compilerOptions.runes` is enabled.
@@ -14,7 +14,8 @@ export type SveltePluginOptionsInternal = ComponentNameOptions & {
   runes?: boolean;
 };
 
-export type SveltePluginOptions = GenericPluginOptions<SveltePluginOptionsInternal>;
+export type SveltePluginOptions =
+  CreatePluginOptions<SveltePluginOptionsInternal>;
 
 const runesScript = `<script>
   let { ...props } = $props();
@@ -26,20 +27,21 @@ const runesScript = `<script>
  * Svelte plugin to generate icon files
  * @param options - The options for the plugin
  */
-export const svelte: MoniconPlugin<SveltePluginOptions> = (_options) => generic({
-  name: "monicon-svelte-plugin",
-  extension: "svelte",
-  content: async (icon) => {
-    const runes = _options?.runes ?? false;
+export const svelte: MoniconPlugin<SveltePluginOptions> = (_options) =>
+  createPlugin({
+    name: "monicon-svelte-plugin",
+    extension: "svelte",
+    content: async (icon) => {
+      const runes = _options?.runes ?? false;
 
-    const formattedSvg = await prettier.format(icon.svg, { parser: "html" });
+      const formattedSvg = await prettier.format(icon.svg, { parser: "html" });
 
-    const markup = injectProps(
-      escapeSvelteText(formattedSvg.trim()),
-      runes ? "{...props}" : "{...$$restProps}"
-    );
+      const markup = injectProps(
+        escapeSvelteText(formattedSvg.trim()),
+        runes ? "{...props}" : "{...$$restProps}",
+      );
 
-    return `${runes ? runesScript : ""}${markup}\n`;
-  },
-  ..._options,
-});
+      return `${runes ? runesScript : ""}${markup}\n`;
+    },
+    ..._options,
+  });

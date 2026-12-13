@@ -23,7 +23,7 @@ export const clean: MoniconPlugin<CleanOptions> = (options) => {
       if (!enabled) return;
 
       const files = options.patterns.flatMap((pattern) =>
-        glob.sync(pattern, { fs })
+        glob.sync(pattern, { fs }),
       );
 
       files.forEach((path) => {

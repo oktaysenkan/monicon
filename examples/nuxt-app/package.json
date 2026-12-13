@@ -8,18 +8,18 @@
     "dev": "nuxt dev --port 3001",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "lint": "eslint .",
-    "prepare": "nuxt prepare"
+    "lint": "nuxt prepare && eslint ."
   },
   "dependencies": {
-    "@monicon/nuxt": "*"
+    "@monicon/core": "workspace:*",
+    "@monicon/nuxt": "workspace:*"
   },
   "devDependencies": {
-    "@nuxt/devtools": "latest",
-    "@nuxtjs/eslint-config-typescript": "^12.1.0",
-    "eslint": "^8.57.0",
-    "nuxt": "^3.13.2",
-    "vue": "^3.4.21",
-    "vue-router": "^4.3.0"
+    "@nuxt/eslint": "^1.17.0",
+    "eslint": "catalog:",
+    "eslint-config-prettier": "catalog:",
+    "nuxt": "^4.7.1",
+    "vue": "catalog:",
+    "vue-router": "^5.7.1"
   }
 }

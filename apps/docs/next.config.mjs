@@ -77,6 +77,16 @@ const config = {
       },
 
       {
+        source: "/docs/plugins/custom",
+        destination: "/docs/plugins/plugin-api",
+        permanent: true,
+      },
+      {
+        source: "/docs/plugins/generic",
+        destination: "/docs/plugins/create-plugin",
+        permanent: true,
+      },
+      {
         source: "/customization/custom-loader",
         destination: "/docs/loaders/custom-loader",
         permanent: true,

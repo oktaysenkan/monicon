@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import type { IntermediateConfigT } from "metro-config";
+import type { MetroConfig } from "metro-config";
 import { describe, expect, it, vi } from "vitest";
 import {
   captureConsole,
@@ -10,7 +10,7 @@ import {
 } from "@monicon/test-utils";
 import { withMonicon } from "../src";
 
-const metroConfig = {} as IntermediateConfigT;
+const metroConfig: MetroConfig = {};
 
 const waitFor = (check: () => string, text: string) =>
   vi.waitFor(() => expect(check()).toContain(text), { timeout: 5_000 });
@@ -40,7 +40,8 @@ describe("metro plugin", () => {
   it("watches the config when the config file sets watch: true", async () => {
     const output = captureConsole();
     await createProject({
-      "monicon.config.js": 'module.exports = { icons: ["mdi:home"], watch: true };',
+      "monicon.config.js":
+        'module.exports = { icons: ["mdi:home"], watch: true };',
     });
 
     withMonicon(metroConfig);
@@ -51,7 +52,9 @@ describe("metro plugin", () => {
   it("watches the config in development", async () => {
     const output = captureConsole();
     vi.stubEnv("NODE_ENV", "development");
-    await createProject({ "monicon.config.js": 'module.exports = { icons: ["mdi:home"] };' });
+    await createProject({
+      "monicon.config.js": 'module.exports = { icons: ["mdi:home"] };',
+    });
 
     withMonicon(metroConfig);
 

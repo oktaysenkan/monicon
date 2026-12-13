@@ -71,18 +71,18 @@ export default defineConfig((): UserConfig => {
  */
 function errorOnDuplicatesPkgDeps(
   devDependencies: PkgDep,
-  dependencies: PkgDep
+  dependencies: PkgDep,
 ) {
   let msg = "";
   // Create an array 'duplicateDeps' by filtering devDependencies.
   // If a dependency also exists in dependencies, it is considered a duplicate.
   const duplicateDeps = Object.keys(devDependencies).filter(
-    (dep) => dependencies[dep]
+    (dep) => dependencies[dep],
   );
 
   // include any known qwik packages
   const qwikPkg = Object.keys(dependencies).filter((value) =>
-    /qwik/i.test(value)
+    /qwik/i.test(value),
   );
 
   // any errors for missing "qwik-city-plan"

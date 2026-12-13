@@ -1,0 +1,147 @@
+---
+title: CLI
+description: Learn how to use the Monicon CLI to generate icons
+---
+
+The Monicon CLI provides a command-line interface for generating icons, this is useful if you want to use Monicon as a tool-agnostic.
+
+## Installation
+
+Install the Monicon Core
+
+```bash tab="npm"
+npm install @monicon/core
+```
+
+```bash tab="pnpm"
+pnpm add @monicon/core
+```
+
+```bash tab="yarn"
+yarn add @monicon/core
+```
+
+```bash tab="bun"
+bun add @monicon/core
+```
+
+## Configuration
+
+Create a `monicon.config.ts` (or `.js`) file in your project root:
+
+```ts twoslash title="monicon.config.ts"
+import { svg, clean } from "@monicon/core/plugins";
+import { MoniconConfig } from "@monicon/core";
+
+export default {
+  // Loads individual icons by icon name
+  icons: ["mdi:home", "feather:activity"],
+  // Loads all icons from a collection
+  collections: ["lucide"],
+  plugins: [
+    clean({ patterns: ["src/components/icons"] }),
+    svg({ outputPath: "src/components/icons" }),
+  ],
+} satisfies MoniconConfig;
+```
+
+## Commands
+
+### Generate Icons
+
+Generate icons based on your configuration:
+
+```bash
+npx @monicon/cli generate
+```
+
+This command will:
+
+1. Load your `monicon.config.ts` file
+2. Fetch the specified icons
+3. Generate components in the configured output path
+
+### Watch Mode
+
+Run the CLI in watch mode to automatically regenerate icons when your config changes:
+
+```bash
+npx @monicon/cli generate -w
+```
+
+This is useful during development to see changes immediately. A failed generation doesn't stop the CLI: it logs the error and tries again on the next config change, or on its own when a request failed. See [When a generation fails](/docs/installation/library#when-a-generation-fails).
+
+### Add Icons
+
+Write icons into your project without a config file:
+
+```bash
+npx @monicon/cli add mdi:home lucide:check
+```
+
+`add` doesn't read, create or change a config file: it only writes the icons you name. Files already in the output folder stay; an icon added again is overwritten. It exits with code 1 when an icon can't be found, after adding the others.
+
+| Option                  | Default                | Description                                         |
+| ----------------------- | ---------------------- | --------------------------------------------------- |
+| `-f, --format <format>` | from `package.json`    | `react`, `native`, `qwik`, `vue`, `svelte` or `svg` |
+| `-o, --output <path>`   | `src/components/icons` | Where to write the icons                            |
+
+Without `--format`, the format comes from your `package.json` dependencies: `react-native`, `@builder.io/qwik`, `vue`, `svelte`, then `react`, and SVG files when none of them is there.
+
+```bash
+npx @monicon/cli add mdi:home --format vue --output src/icons
+```
+
+### Search Icons
+
+Find icon names on Iconify:
+
+```bash
+npx @monicon/cli search user --prefix mdi --limit 5
+```
+
+It prints the names that match, one per line and nothing else, so you can pipe them or pass one to `add` or your config. Search words don't need quotes: `search arrow left`. It exits with code 1 when nothing matches. It doesn't read a config file.
+
+| Option                  | Default | Description                                 |
+| ----------------------- | ------- | ------------------------------------------- |
+| `-p, --prefix <prefix>` | none    | Search only this collection, such as `mdi`  |
+| `-l, --limit <limit>`   | `32`    | The most icon names to print                |
+
+### Help
+
+Display help information:
+
+```bash
+npx @monicon/cli -h
+```
+
+### Version
+
+Check the installed CLI version:
+
+```bash
+npx @monicon/cli -v
+```
+
+## Usage in Scripts
+
+You can add the CLI to your `package.json` scripts for easy access:
+
+```json title="package.json"
+{
+  "scripts": {
+    "dev": "npx @monicon/cli generate && next dev",
+    "build": "npx @monicon/cli generate && next build"
+  }
+}
+```
+
+Watch mode keeps running until you stop it, so a command chained after it with `&&` never starts. To regenerate icons while the dev server runs, start both side by side, for example with [concurrently](https://www.npmjs.com/package/concurrently):
+
+```json title="package.json"
+{
+  "scripts": {
+    "dev": "concurrently \"npx @monicon/cli generate --watch\" \"next dev\""
+  }
+}
+```

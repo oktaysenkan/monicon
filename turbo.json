@@ -7,77 +7,24 @@
       "outputs": ["dist/**", ".next/**", "!.next/cache/**", "build/**"],
       "dependsOn": ["^build"]
     },
-
-    "cli#build": {
-      "dependsOn": ["core#build"]
-    },
-
-    "vite#build": {
-      "dependsOn": ["core#build"]
-    },
-    "metro#build": {
-      "dependsOn": ["core#build"]
-    },
-    "webpack#build": {
-      "dependsOn": ["core#build"]
-    },
-    "rollup#build": {
-      "dependsOn": ["vite#build"]
-    },
-    "esbuild#build": {
-      "dependsOn": ["core#build"]
-    },
-    "rspack#build": {
-      "dependsOn": ["webpack#build"]
-    },
-    "nuxt#build": {
-      "dependsOn": ["core#build"]
-    },
-
-    "react-native-app#build": {
-      "dependsOn": ["metro#build"]
-    },
-    "next#build": {
-      "dependsOn": ["webpack#build"]
-    },
-    "remix#build": {
-      "dependsOn": ["vite#build"]
-    },
-    "vite-react#build": {
-      "dependsOn": ["vite#build"]
-    },
-    "rspack-react#build": {
-      "dependsOn": ["rspack#build"]
-    },
-    "rollup-react#build": {
-      "dependsOn": ["rollup#build"]
-    },
-    "vite-vue#build": {
-      "dependsOn": ["vite#build"]
-    },
-    "nuxt-app#prepare": {},
-    "nuxt-app#build": {
-      "dependsOn": ["nuxt-app#prepare", "nuxt#build"]
-    },
-    "svelte-app#build": {
-      "dependsOn": []
-    },
-    "qwik-app#build": {
-      "dependsOn": []
-    },
-
-    "docs#build": {
-      "dependsOn": ["core#build", "vite#build"]
-    },
-
     "dev": {
       "cache": false,
       "persistent": true
     },
+    "lint": {},
+    "@monicon/nuxt-app#lint": {
+      "dependsOn": ["^build"]
+    },
+    "typecheck": {
+      "dependsOn": ["build"]
+    },
     "test": {
       "dependsOn": ["build"]
     },
-    "lint": {},
+    "test:integration": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
     "clean": {
       "cache": false
     }

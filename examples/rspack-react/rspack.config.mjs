@@ -2,7 +2,7 @@ import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "@rspack/cli";
 import { rspack } from "@rspack/core";
-import RefreshPlugin from "@rspack/plugin-react-refresh";
+import { ReactRefreshRspackPlugin } from "@rspack/plugin-react-refresh";
 import MoniconPlugin from "@monicon/rspack";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -25,6 +25,10 @@ export default defineConfig({
       {
         test: /\.svg$/,
         type: "asset",
+      },
+      {
+        test: /\.css$/,
+        type: "css/auto",
       },
       {
         test: /\.(jsx?|tsx?)$/,
@@ -56,7 +60,7 @@ export default defineConfig({
     new rspack.HtmlRspackPlugin({
       template: "./index.html",
     }),
-    isDev ? new RefreshPlugin() : null,
+    isDev ? new ReactRefreshRspackPlugin() : null,
     new MoniconPlugin(),
   ].filter(Boolean),
   optimization: {
@@ -66,8 +70,5 @@ export default defineConfig({
         minimizerOptions: { targets },
       }),
     ],
-  },
-  experiments: {
-    css: true,
   },
 });

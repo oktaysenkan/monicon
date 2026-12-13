@@ -61,5 +61,5 @@ npm run preview # or `yarn preview`
 The production build will generate client and server modules by running both client and server build commands. The build command will use Typescript to run a type check on the source code.
 
 ```shell
-npm run build # or `yarn build`
+pnpm build
 ```

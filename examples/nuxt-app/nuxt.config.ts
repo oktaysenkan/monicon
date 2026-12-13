@@ -1,5 +1,5 @@
 export default defineNuxtConfig({
   devtools: { enabled: true },
-  compatibilityDate: "2024-10-05",
-  modules: ["@monicon/nuxt"],
+  compatibilityDate: "2026-12-01",
+  modules: ["@nuxt/eslint", "@monicon/nuxt"],
 });

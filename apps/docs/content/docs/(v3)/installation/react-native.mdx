@@ -1,0 +1,140 @@
+---
+title: React Native
+description: Learn how to install and use Monicon in your React Native project
+---
+
+## Installation
+
+Install Monicon and its Metro plugin in your React Native project:
+
+```bash tab="npm"
+npm install @monicon/core @monicon/metro react-native-svg
+```
+
+```bash tab="pnpm"
+pnpm add @monicon/core @monicon/metro react-native-svg
+```
+
+```bash tab="yarn"
+yarn add @monicon/core @monicon/metro react-native-svg
+```
+
+```bash tab="bun"
+bun add @monicon/core @monicon/metro react-native-svg
+```
+
+<Callout type="info">
+  `react-native-svg` is required for rendering SVG icons in React Native.
+</Callout>
+
+## Configuration
+
+### 1. Create Monicon Config
+
+Create a `monicon.config.ts` file in your project root:
+
+```ts twoslash title="monicon.config.ts"
+import { reactNative, clean } from "@monicon/core/plugins";
+import { MoniconConfig } from "@monicon/core";
+
+export default {
+  // Loads individual icons by icon name
+  icons: ["mdi:home", "feather:activity"],
+  // Loads all icons from the lucide collection
+  collections: ["lucide"],
+  plugins: [
+    /**
+     * change the output path to your project config for example;
+     * - components/icons
+     * - src/components/icons
+     */
+    clean({ patterns: ["components/icons"] }),
+    reactNative({ outputPath: "components/icons" }),
+  ],
+} satisfies MoniconConfig;
+```
+
+### 2. Configure Metro
+
+Update your `metro.config.js` to use the Monicon Metro plugin:
+
+```js title="metro.config.js"
+const { getDefaultConfig } = require("expo/metro-config");
+const { withMonicon } = require("@monicon/metro");
+
+const config = getDefaultConfig(__dirname);
+const configWithMonicon = withMonicon(config);
+
+module.exports = configWithMonicon;
+```
+
+### 3. Generate the icons before a build
+
+Metro loads `metro.config.js` synchronously, so `withMonicon` can't make it wait: it starts generating the icons and returns at once. In development that's fine: Monicon watches the config, and Metro bundles once a device asks for the app. A build bundles right away, though, and can fail on icons that aren't written yet, or fail before Monicon reports why (Iconify unreachable, a wrong icon name).
+
+So generate the icons with the [CLI](/docs/installation/cli) before every build, and keep `withMonicon` for development:
+
+```bash tab="npm"
+npm install --save-dev @monicon/cli
+```
+
+```bash tab="pnpm"
+pnpm add --save-dev @monicon/cli
+```
+
+```bash tab="yarn"
+yarn add --dev @monicon/cli
+```
+
+```bash tab="bun"
+bun add --dev @monicon/cli
+```
+
+```json title="package.json"
+{
+  "scripts": {
+    "start": "expo start",
+    "icons": "monicon generate",
+    "export": "monicon generate && expo export",
+    "eas-build-post-install": "monicon generate"
+  }
+}
+```
+
+- `export` stops with Monicon's error when the icons can't be generated, instead of a Metro error about a missing file.
+- `eas-build-post-install` runs on [EAS Build](https://docs.expo.dev/build-reference/npm-hooks/) after the dependencies are installed, so the icons exist before the app is bundled.
+- Run `icons` after you clone the project, so the app finds its icons on the first `start`.
+
+## Usage
+
+After configuration, Monicon will automatically generate React Native components for your icons. You can import and use them in your components:
+
+```tsx title="app/(tabs)/index.tsx"
+import { StyleSheet, View } from "react-native";
+
+import BadgeCheckIcon from "@/components/icons/lucide/badge-check";
+import CloudDownloadIcon from "@/components/icons/lucide/cloud-download";
+import HomeIcon from "@/components/icons/mdi/home";
+import ActivityIcon from "@/components/icons/feather/activity";
+
+export default function HomeScreen() {
+  return (
+    <View style={styles.container}>
+      <BadgeCheckIcon color="aqua" width={32} height={32} />
+      <CloudDownloadIcon color="aqua" width={32} height={32} />
+      <ActivityIcon color="aqua" width={32} height={32} />
+      <HomeIcon color="aqua" width={32} height={32} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+  },
+});
+```

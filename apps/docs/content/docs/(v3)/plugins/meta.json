@@ -1,0 +1,15 @@
+{
+  "title": "Plugins",
+  "pages": [
+    "react",
+    "vue",
+    "svelte",
+    "qwik",
+    "react-native",
+    "svg",
+    "create-plugin",
+    "clean",
+    "debugger",
+    "plugin-api"
+  ]
+}
