@@ -12,6 +12,9 @@
       "persistent": true
     },
     "lint": {},
+    "@monicon/nuxt-app#lint": {
+      "dependsOn": ["^build"]
+    },
     "typecheck": {
       "dependsOn": ["build"]
     },

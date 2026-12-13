@@ -8,8 +8,7 @@
     "dev": "nuxt dev --port 3001",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
-    "lint": "eslint .",
-    "prepare": "nuxt prepare"
+    "lint": "nuxt prepare && eslint ."
   },
   "dependencies": {
     "@monicon/core": "workspace:*",
